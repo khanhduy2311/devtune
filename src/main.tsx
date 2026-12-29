@@ -236,7 +236,11 @@ function App() {
         e.preventDefault();
         close();
         setDrawer(false);
-        setTimeout(() => search.current?.focus());
+        // Focus before the next keystroke. An open modal keeps the page inert
+        // until React has removed it, so defer only in that case.
+        if (document.querySelector("dialog[open]"))
+          requestAnimationFrame(() => search.current?.focus());
+        else search.current?.focus();
       }
       if (e.key === "Escape") {
         setQuery("");
