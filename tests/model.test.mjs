@@ -1,5 +1,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { profileAt, seedOf } from "../src/wave.ts";
+
+test("Wave profiles interpolate local peaks and remain stable for each YouTube ID", () => {
+  assert.equal(profileAt([0, 100], 0, 0.25), 0.5);
+  assert.equal(profileAt([0, 100], 0, 2), 1);
+  const seed = seedOf("abc");
+  assert.notEqual(seed, seedOf("def"));
+  for (let i = 0; i <= 512; i++) {
+    const y = profileAt(undefined, seed, i / 512);
+    assert.ok(Number.isFinite(y) && y >= 0 && y <= 1);
+    assert.equal(y, profileAt(undefined, seedOf("abc"), i / 512));
+  }
+});
 import {
   afterEnd,
   readVideos,

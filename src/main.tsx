@@ -61,6 +61,7 @@ import {
   themes,
 } from "./ui";
 import { Player, Queue } from "./Player";
+import { WaveOptions } from "./Waveform";
 import "./style.css";
 import "./responsive.css";
 const nav = [
@@ -81,6 +82,7 @@ const shortcuts = [
   ["Bài trước / tiếp theo", "Shift ← →"],
   ["Âm lượng", "↑ ↓"],
   ["Bật / tắt tiếng", "M"],
+  ["Đổi kiểu sóng âm", "W"],
   ["Đóng cửa sổ", "Esc"],
 ];
 function App() {
@@ -730,6 +732,7 @@ function App() {
                 </button>
               ))}
             </div>
+            <WaveOptions />
             <label className="option">
               Phông chữ lập trình
               <input

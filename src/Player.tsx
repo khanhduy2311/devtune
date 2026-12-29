@@ -18,7 +18,7 @@ import {
   ArrowLeftRight,
 } from "lucide-react";
 import { useLib, usePlayer, lib, state } from "./store";
-import { clock, link, type Track } from "./model";
+import { link, type Track } from "./model";
 import {
   advance,
   seek,
@@ -32,51 +32,7 @@ import {
   choose,
 } from "./playback";
 import { Cover, Favorite, TrackTitle, styleVar, Equalizer } from "./ui";
-const pattern = Array.from(
-  { length: 180 },
-  (_, i) => 25 + Math.sin(i * 2.9) ** 2 * 55 + 20 * Math.cos(i * 0.3),
-);
-function Timeline({ track: t }: { track: Track }) {
-  const time = usePlayer((s) => s.time);
-  const pct = (time / (t.duration || 1)) * 100;
-  return (
-    <div className="timeline">
-      <span>{clock(time)}</span>
-      <div className="wave" style={styleVar("pct", pct + "%")}>
-        <div className="bars">
-          {(t.peaks || pattern).map((x, i) => {
-            const f =
-              0.48 +
-              0.27 * Math.sin(i * 0.25) +
-              0.2 * Math.sin(i * 0.67) +
-              0.1 * Math.sin(i * 4.3);
-            return (
-              <i
-                className={i / 1.8 < pct ? "past" : ""}
-                key={i}
-                style={{
-                  height: Math.max(9, Math.min(100, (20 + x) * f)) + "%",
-                  animationDelay: -i * 0.079 + "s",
-                }}
-              />
-            );
-          })}
-        </div>
-        <input
-          aria-label="Tua bài hát"
-          title="Tua bài hát"
-          type="range"
-          step=".1"
-          value={Math.min(time, t.duration)}
-          disabled={!t.duration}
-          max={t.duration || 1}
-          onChange={(e) => seek(e.target.valueAsNumber)}
-        />
-      </div>
-      <span>{t.duration ? clock(t.duration) : "--:--"}</span>
-    </div>
-  );
-}
+import { Timeline, nextWaveStyle } from "./Waveform";
 function Video({ t, token }: { t: Track; token: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const [left, setLeft] = useState(false);
@@ -124,14 +80,25 @@ export function Player({ queue }: { queue: () => void }) {
   }, [t?.id]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
+      const dialog = document.querySelector("dialog[open]");
       if (
-        document.querySelector("dialog[open]") ||
+        !e.repeat &&
+        e.key.toLowerCase() === "w" &&
+        (!dialog || dialog.querySelector(".wave-options")) &&
+        !(e.target instanceof HTMLInputElement && e.target.type === "text") &&
+        !(e.target instanceof HTMLTextAreaElement)
+      ) {
+        nextWaveStyle();
+        return;
+      }
+      if (
+        dialog ||
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement
       )
         return;
       if (e.key === "Escape") setBig(false);
-      if (e.ctrlKey || e.altKey || e.metaKey) return;
       if (e.code === "Space") {
         e.preventDefault();
         toggle();

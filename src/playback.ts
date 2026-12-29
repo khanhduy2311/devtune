@@ -1,5 +1,6 @@
 import { afterEnd, getIds, shuffle } from "./model";
 import { edit, lib, patch, state, toast, updateTrack } from "./store";
+import { attachMeter } from "./meter";
 
 const audio = new Audio();
 let yt: YT.Player | undefined;
@@ -167,6 +168,7 @@ audio.onerror = () => {
 };
 function playLocal() {
   const token = state().token;
+  attachMeter(audio);
   audio.volume = lib().volume / 100;
   audio.play().catch((e) => {
     if (token === state().token && e.name !== "AbortError")

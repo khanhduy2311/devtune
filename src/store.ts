@@ -26,6 +26,7 @@ const initial: Library = {
   username: "dev_user",
   volume: 70,
   animated: true,
+  waveStyle: "bars",
   mono: true,
 };
 const key = "devtune-v1";

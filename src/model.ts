@@ -11,6 +11,8 @@ export type Track = {
   custom?: boolean;
 };
 export type List = { id: string; name: string; cover: number; ids: string[] };
+export const waveStyles = ["bars", "ribbon", "pixel"] as const;
+export type WaveStyle = (typeof waveStyles)[number];
 export type Library = {
   tracks: Record<string, Track>;
   lists: List[];
@@ -21,6 +23,7 @@ export type Library = {
   avatar: number;
   theme: number;
   animated: boolean;
+  waveStyle: WaveStyle;
   volume: number;
   mono: boolean;
 };

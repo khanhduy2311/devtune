@@ -30,12 +30,6 @@ h1 {
   font-weight: 750;
   letter-spacing: -0.055em;
 }
-.bars i {
-  opacity: 0.68;
-}
-.wave {
-  height: 31px;
-}
 @media (min-width: 1650px) {
   .hero:before {
     background-position: center 44%;
@@ -208,9 +202,6 @@ h1 {
   .profile > span:nth-child(2) {
     max-width: 90px;
   }
-  .bars i:nth-child(3n) {
-    display: none;
-  }
 }
 @media (max-width: 960px) {
   .app {
@@ -371,9 +362,9 @@ h1 {
     margin-top: 8px;
   }
   .row {
-    grid-template-columns: 36px minmax(0, 1fr) 100px var(
-        --order-width
-      ) 43px 34px;
+    grid-template-columns:
+      36px minmax(0, 1fr) 100px var(--order-width)
+      43px 34px;
   }
   .row .duration {
     display: none;
@@ -421,9 +412,6 @@ h1 {
   .player:not(.expanded) .main-play {
     width: 38px;
     height: 38px;
-  }
-  .bars i:nth-child(3n) {
-    display: block;
   }
   .song {
     height: 62px;
@@ -562,9 +550,6 @@ h1 {
     font-size: 10px;
     padding: 2px 4px;
     border-radius: 3px;
-  }
-  .bars i:nth-child(3n) {
-    display: none;
   }
   .hero-actions {
     gap: 8px;
