@@ -63,6 +63,7 @@ test("Wave profiles interpolate local peaks and remain stable for each YouTube I
 });
 import {
   afterEnd,
+  nextAvailable,
   readVideos,
   shuffle,
   clock,
@@ -71,6 +72,19 @@ import {
   reorder,
 } from "../src/model.ts";
 
+test("Unavailable videos skip forward or wrap once, with an exhausted queue stopping", () => {
+  const queue = ["a", "b", "c", "deleted"];
+  const tracks = { a: {}, b: {}, c: {} };
+  const next = (id, repeat, ...bad) =>
+    nextAvailable(queue, id, repeat, new Set(bad), tracks);
+  assert.equal(next("a", true, "a", "b"), "c");
+  assert.equal(next("c", true, "c"), "a");
+  assert.equal(next("c", false, "c"), undefined);
+  assert.equal(next("b", true, "a", "b", "c"), undefined);
+  assert.equal(next("gone", true, "a"), "b");
+  assert.equal(nextAvailable(["a"], "a", true, new Set(), tracks), undefined);
+  assert.equal(nextAvailable([], "a", true, new Set(), tracks), undefined);
+});
 test("Moving a track saves the visible order without changing another collection", () => {
   const ids = ["c", "b", "a"];
   const library = {

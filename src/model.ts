@@ -103,6 +103,21 @@ export function afterEnd(
   if (!last || loop) return "next";
   return "stop";
 }
+/** Never retry a broken playlist indefinitely, even when loop is enabled. */
+export function nextAvailable(
+  queue: readonly string[],
+  current: string,
+  loop: boolean,
+  unavailable: ReadonlySet<string>,
+  tracks: Record<string, Track>,
+) {
+  const start = queue.indexOf(current) + 1;
+  const end = loop && start ? queue.length + start - 1 : queue.length;
+  for (let cursor = start; cursor < end; cursor++) {
+    const id = queue[cursor % queue.length];
+    if (id !== current && tracks[id] && !unavailable.has(id)) return id;
+  }
+}
 export function shuffle(ids: string[], pin?: string) {
   const order = ids.filter((i) => i !== pin);
   for (let i = order.length - 1; i > 0; i--) {

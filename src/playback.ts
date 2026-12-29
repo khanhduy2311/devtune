@@ -1,5 +1,5 @@
 import { loadApi, readVideoInfo } from "./youtube";
-import { afterEnd, getIds, shuffle } from "./model";
+import { afterEnd, getIds, nextAvailable, shuffle } from "./model";
 import { edit, lib, patch, state, toast, updateTrack } from "./store";
 import { attachMeter } from "./meter";
 import { readFile } from "./files";
@@ -18,7 +18,10 @@ let lastVolume = 70;
 let ytReady = false;
 const unavailable = new Set<string>();
 function fail(message: string, skip = false) {
-  const { token, current, queue, loop, focus } = state();
+  const { token, current, focus, error } = state();
+  // Some embeds report one failure more than once. The next notification
+  // must not cancel the transition already scheduled by the first one.
+  if (error && !pendingPlay) return;
   const wasPlaying = pendingPlay;
   clearTimeout(timeout);
   pendingPlay = false;
@@ -31,17 +34,24 @@ function fail(message: string, skip = false) {
   });
   if (!skip || !wasPlaying) return;
   unavailable.add(current);
-  const at = queue.indexOf(current);
-  const after = queue.slice(at + 1);
-  if (loop && !focus) after.push(...queue.slice(0, at));
-  const next = after.find((id) => !unavailable.has(id) && lib().tracks[id]);
-  if (!next) return;
+  const next = () =>
+    nextAvailable(
+      state().queue,
+      current,
+      state().loop,
+      unavailable,
+      lib().tracks,
+    );
+  if (!focus && !next()) return;
   toast("Không phát được bài này. Đang chuyển bài…");
   timeout = window.setTimeout(() => {
-    if (token !== state().token || !state().error || !lib().tracks[next])
+    if (token !== state().token || !state().error) return;
+    if (focus) {
+      advance(1);
       return;
-    if (focus) advance(1);
-    else choose(next);
+    }
+    const id = next();
+    if (id) choose(id);
   }, 1800);
 }
 function started() {
@@ -316,6 +326,8 @@ export function unload() {
 export function choose(id: string, play = true) {
   const track = lib().tracks[id];
   if (!track) return;
+  const p = state();
+  if (p.error && track.video) patch({ videoRetry: (p.videoRetry ?? 0) + 1 });
   unload();
   pendingPlay = play;
   patch({ current: id, loading: play });
@@ -359,7 +371,6 @@ export function toggle() {
     return;
   }
   if (p.error) {
-    if (t.video && !ytReady) patch({ videoRetry: (p.videoRetry ?? 0) + 1 });
     choose(t.id);
     return;
   }
