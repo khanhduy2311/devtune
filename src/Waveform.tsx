@@ -4,6 +4,7 @@ import { useLib, edit, lib, toast, state, usePlayer } from "./store";
 import { seek } from "./playback";
 import { readLevels } from "./meter";
 import { buildWave } from "./wave";
+import { accentText } from "./theme";
 import "./wave.css";
 
 const labels: Record<WaveStyle, string> = {
@@ -18,9 +19,16 @@ export function nextWaveStyle() {
   toast("Sóng âm · " + labels[style]);
 }
 
-function WaveCanvas({ track, mode }: { track?: Track; mode: WaveStyle }) {
+export function WaveCanvas({
+  track,
+  mode,
+}: {
+  track?: Track;
+  mode: WaveStyle;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
   const theme = useLib((l) => l.theme);
+  const accent = useLib(accentText);
   const animate = useLib((l) => l.animated);
   const preview = !track;
   useLayoutEffect(() => {
@@ -67,7 +75,7 @@ function WaveCanvas({ track, mode }: { track?: Track; mode: WaveStyle }) {
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       ctx!.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
-      renderer = buildWave(ctx!, w, h, track, mode, theme);
+      renderer = buildWave(ctx!, w, h, track, mode, theme, accent);
       lastFrame = -Infinity;
       request();
     }
@@ -97,7 +105,16 @@ function WaveCanvas({ track, mode }: { track?: Track; mode: WaveStyle }) {
       document.removeEventListener("visibilitychange", request);
       window.removeEventListener("resize", resize);
     };
-  }, [track?.id, track?.duration, track?.peaks, mode, animate, theme, preview]);
+  }, [
+    track?.id,
+    track?.duration,
+    track?.peaks,
+    mode,
+    animate,
+    theme,
+    accent,
+    preview,
+  ]);
   return <canvas ref={ref} aria-hidden="true" data-style={mode} />;
 }
 

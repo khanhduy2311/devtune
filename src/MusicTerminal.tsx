@@ -39,7 +39,8 @@ import {
 import { Cover, TrackTitle } from "./ui";
 import "./terminal.css";
 
-const historyKey = "devtune-command-history";
+import { storageKey } from "./account/session";
+const historyKey = storageKey("devtune-command-history");
 function previous() {
   try {
     const saved = JSON.parse(localStorage.getItem(historyKey) || "null");
@@ -247,9 +248,9 @@ export function MusicTerminal({
         toast("Âm lượng · " + Number(arg) + "%");
         break;
       case "theme": {
-        const theme = themeNames.indexOf(choice);
+        const theme = themeNames.indexOf(choice.replace(/\s+/g, "-"));
         if (theme < 0) return warn("Chọn một màu có trong danh sách.");
-        edit({ theme });
+        edit({ theme, accent: "" });
         toast("Giao diện · " + choice);
         break;
       }
@@ -307,8 +308,11 @@ export function MusicTerminal({
         break;
       }
 
+      case "studio":
+      case "youtube":
+      case "pet":
       case "sync":
-        open("sync");
+        open(name);
         break;
       case "room":
         room();

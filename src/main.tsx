@@ -13,6 +13,7 @@ import {
   Plus,
   Keyboard,
   Settings2,
+  Cat,
   Ellipsis,
   Shuffle,
   Play,
@@ -72,17 +73,20 @@ import {
 } from "./model";
 import { start, toggle, unload, endFocus } from "./playback";
 import { saveFile, deleteFile } from "./files";
+import { Cover, TrackTitle, trackTime, Modal, Favorite, Equalizer } from "./ui";
+import { themeStyle } from "./theme";
+import { ThemeStudio } from "./ThemeStudio";
+import { account, signInResult, sessionIssue } from "./account/session";
+import { useCatalog, refreshCatalog } from "./account/catalog";
 import {
-  Cover,
-  TrackTitle,
-  trackTime,
-  Modal,
-  Favorite,
-  Equalizer,
-  styleVar,
-  themes,
-} from "./ui";
+  SaveCopy,
+  YouTubePanel,
+  PrivacyLinks,
+  Youtube,
+} from "./account/YouTubePanel";
+import { playlistId } from "./account/youtubeData";
 import { Player, Queue } from "./Player";
+import { PixelPet } from "./PixelPet";
 import { FloatingPlayer } from "./FloatingPlayer";
 import { WaveOptions } from "./Waveform";
 import { FocusBar, FocusDialog } from "./FocusMode";
@@ -103,6 +107,7 @@ import { takeInvitation, watchSync } from "./sync/client";
 import "./style.css";
 import "./responsive.css";
 import "./stage.css";
+import "./studio.css";
 const nav = [
   ["library", "Thư viện", Library],
   ["likes", "Yêu thích", Heart],
@@ -126,6 +131,10 @@ const shortcuts = [
   ["Đóng cửa sổ", "Esc"],
 ];
 function App() {
+  const catalog = useCatalog((c) => c.data);
+  useEffect(() => {
+    if (account) void refreshCatalog();
+  }, []);
   const l = useLib(),
     { lists, tracks, view, likes } = l;
   const token = usePlayer((p) => p.token),
@@ -136,7 +145,9 @@ function App() {
     focusing = usePlayer((p) => !!p.focus);
   const [invitation, setInvitation] = useState(takeInvitation);
   const [text, setText] = useState(""),
-    [modal, show] = useState(invitation ? "sync" : ""),
+    [modal, show] = useState(
+      invitation ? "sync" : signInResult || sessionIssue ? "youtube" : "",
+    ),
     [target, setTarget] = useState(""),
     [drawer, setDrawer] = useState(false),
     [sort, setSort] = useState(0);
@@ -227,6 +238,11 @@ function App() {
   }
   function pasteLinks(value: string) {
     const parsed = readVideos(value);
+    if (!parsed.ids.length && playlistId(value)) {
+      open("youtube", value.trim());
+      setText("");
+      return;
+    }
     if (parsed.ids.length && !parsed.invalid) enter(value);
     else setText(value);
   }
@@ -260,6 +276,11 @@ function App() {
     setImporting(false);
   }
   function enter(value: string) {
+    if (!readVideos(value).ids.length && playlistId(value)) {
+      open("youtube", value.trim());
+      setText("");
+      return;
+    }
     if (addLinks(value, view)) {
       setText("");
       setSort(0);
@@ -292,7 +313,7 @@ function App() {
         ? tracks[current].title + " · DevTune"
         : "DevTune — " + title;
   }, [playing, current, tracks, title]);
-  const canMove = view !== "history";
+  const canMove = view !== "history" && !list?.youtube;
   const [moved, announce] = useState("");
   function move(index: number, delta: -1 | 1, button: HTMLButtonElement) {
     const changes = reorder(l, ids, index, delta);
@@ -382,7 +403,7 @@ function App() {
         (drawer ? "drawer " : "") +
         (tracks[current]?.video && token ? "with-video" : "")
       }
-      style={styleVar("accent", themes[l.theme])}
+      style={themeStyle(l)}
     >
       <div className="scrim" onClick={() => setDrawer(false)} />
       <aside className="sidebar">
@@ -408,6 +429,9 @@ function App() {
             <ListMusic />
             Hàng đợi
           </button>
+          <button className="yt-nav" onClick={() => open("youtube")}>
+            <Youtube /> YouTube {account ? <i /> : <small>Đăng nhập</small>}
+          </button>
         </nav>
         <div className="side-heading">
           Playlist của tôi
@@ -421,23 +445,64 @@ function App() {
           </button>
         </div>
         <div className="lists">
-          {lists.map((p) => (
-            <button
-              key={p.id}
-              className={view === p.id ? "selected" : ""}
-              onClick={() => navigate(p.id)}
-            >
-              <Cover n={p.cover} />
-              <span>{p.name}</span>
-              {source === p.id && current && <Equalizer />}
-            </button>
-          ))}
+          {lists
+            .filter((p) => !p.youtube)
+            .map((p) => (
+              <button
+                key={p.id}
+                className={view === p.id ? "selected" : ""}
+                onClick={() => navigate(p.id)}
+              >
+                <Cover n={p.cover} />
+                <span>{p.name}</span>
+                {source === p.id && current && <Equalizer />}
+              </button>
+            ))}
           <button className="new" onClick={() => open("create")}>
             <span>
               <Plus size={17} />
             </span>
             Tạo playlist
           </button>
+          {catalog && (
+            <>
+              <button className="yt-heading" onClick={() => open("youtube")}>
+                YouTube <small>{catalog.albums.length}</small>
+              </button>
+              {catalog.albums.map((item) => (
+                <button
+                  key={item.id}
+                  className={list?.youtube === item.id ? "selected" : ""}
+                  title={item.title}
+                  onClick={() => {
+                    const p = lists.find((p) => p.youtube === item.id);
+                    if (p) navigate(p.id);
+                    else open("youtube", "open:" + item.id);
+                  }}
+                >
+                  <span className="yt-cover">
+                    {item.id === "LL" ? (
+                      <Heart size={17} fill="currentColor" />
+                    ) : item.image ? (
+                      <img
+                        src={item.image}
+                        alt=""
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                      />
+                    ) : (
+                      <Youtube size={18} />
+                    )}
+                  </span>
+                  <span>{item.title}</span>
+                  {lists.some(
+                    (p) => p.youtube === item.id && p.id === source,
+                  ) &&
+                    current && <Equalizer />}
+                </button>
+              ))}
+            </>
+          )}
         </div>
         <div className="side-end">
           <SyncButton open={() => open("sync")} />
@@ -449,6 +514,7 @@ function App() {
             <Settings2 />
             Cài đặt
           </button>
+          <PrivacyLinks />
         </div>
       </aside>
       <main>
@@ -469,9 +535,14 @@ function App() {
             room={toggleRoom}
           />
           <SleepBadge />
-          <button className="customize" onClick={() => open("settings")}>
+          <button
+            className="customize"
+            aria-label="Theme Studio"
+            title="Theme Studio"
+            onClick={() => open("studio")}
+          >
             <Palette size={18} />
-            Tùy chỉnh
+            Theme Studio
           </button>
           <button
             className="profile"
@@ -479,7 +550,11 @@ function App() {
             onClick={() => open("profile")}
           >
             <Cover n={l.avatar} />
-            <span>{l.username}</span>
+            <span>
+              {account && l.username === "DevTune"
+                ? catalog?.channel || l.username
+                : l.username}
+            </span>
             <ChevronDown size={15} />
           </button>
         </header>
@@ -492,7 +567,7 @@ function App() {
                 {room && <RoomInfo />}
                 <div className="eyebrow">
                   <Terminal size={17} strokeWidth={2.5} />
-                  {list ? "Playlist" : "Bộ sưu tập"}
+                  {list?.youtube ? "YouTube" : list ? "Playlist" : "Bộ sưu tập"}
                 </div>
                 <h1 title={title} className={title.length > 16 ? "long" : ""}>
                   {title}
@@ -586,7 +661,27 @@ function App() {
               <FloatingPlayer t={tracks[current]} token={token} />
             </div>
             {focusing && <FocusBar queue={() => open("queue")} />}
-            {(list || view === "library") && (
+            {list?.youtube && (
+              <div className="yt-source">
+                <button onClick={() => open("youtube")}>
+                  <Youtube size={18} />
+                  Thư viện YouTube
+                </button>
+                <button onClick={() => open("save-copy")}>
+                  <Copy size={16} />
+                  Lưu bản sao để sửa
+                </button>
+              </div>
+            )}
+            {view === "likes" && catalog && (
+              <div className="yt-source">
+                <button onClick={() => open("youtube", "open:LL")}>
+                  <Heart size={16} />
+                  Video đã thích trên YouTube
+                </button>
+              </div>
+            )}
+            {((list && !list.youtube) || view === "library") && (
               <form
                 className="add"
                 onSubmit={(e) => {
@@ -831,7 +926,7 @@ function App() {
                         ? "Thả tim để lưu bài hát tại đây"
                         : "Danh sách còn trống"}
                   </strong>
-                  {list && (
+                  {list && !list.youtube && (
                     <button className="primary" onClick={() => open("pick")}>
                       Thêm từ thư viện
                     </button>
@@ -842,7 +937,14 @@ function App() {
           </div>
         </article>
       </main>
-      <Player queue={() => open("queue")} room={room} />
+      <Player queue={() => open("queue")} room={room} pet={() => open("pet")} />
+      {modal === "youtube" && (
+        <YouTubePanel close={close} navigate={navigate} target={target} />
+      )}
+      {modal === "save-copy" && list?.youtube && (
+        <SaveCopy close={close} navigate={navigate} list={list} />
+      )}
+      {modal === "pet" && <PixelPet close={close} />}
       {message && (
         <div className="toast" role="status">
           {message}
@@ -869,33 +971,23 @@ function App() {
             </div>
           )),
         )}
+      {modal === "studio" && <ThemeStudio close={close} room={toggleRoom} />}
       {modal === "settings" &&
         modalBox(
           "Tùy chỉnh",
           <>
-            <h3>Màu chủ đạo</h3>
-            <div className="colors">
-              {themes.map((color, i) => (
-                <button
-                  className="circle"
-                  style={{ background: color }}
-                  key={color}
-                  aria-label={
-                    [
-                      "Tím",
-                      "Xanh bạc hà",
-                      "Hồng",
-                      "Xanh biển",
-                      "Cam",
-                      "Cyberpunk",
-                    ][i]
-                  }
-                  onClick={() => edit({ theme: i })}
-                >
-                  {i === l.theme && <Check />}
-                </button>
-              ))}
-            </div>
+            <button className="option" onClick={() => open("studio")}>
+              Theme Studio <Palette />
+            </button>
+            <button className="option" onClick={() => open("pet")}>
+              Pixel Pet <Cat />
+            </button>
+            <button className="option" onClick={() => open("youtube")}>
+              {account
+                ? "Tài khoản Google và YouTube"
+                : "Đăng nhập bằng Google"}
+              <Youtube />
+            </button>
             <SceneSettings />
             <button
               className="option"
@@ -935,6 +1027,7 @@ function App() {
         (modal !== "edit" || list) && (
           <Editor
             mode={modal}
+            youtube={() => open("youtube")}
             track={selected}
             close={close}
             navigate={navigate}
@@ -983,7 +1076,13 @@ function App() {
                 Sao chép các link YouTube
               </button>
             )}
-            {list && (
+            {list?.youtube && (
+              <button className="action" onClick={() => open("save-copy")}>
+                <Copy />
+                Lưu bản sao để sửa
+              </button>
+            )}
+            {list && !list.youtube && (
               <>
                 <button className="action" onClick={() => open("edit")}>
                   <Pencil />
@@ -1003,7 +1102,7 @@ function App() {
               <Plus />
               Tạo playlist mới
             </button>
-            {list && (
+            {list && !list.youtube && (
               <button className="action danger" onClick={() => open("delete")}>
                 <Trash2 />
                 Xóa playlist
@@ -1036,24 +1135,26 @@ function App() {
         modalBox(
           "Thêm từ thư viện",
           <>
-            {Object.values(tracks).map((t) => (
-              <button
-                className="result"
-                key={t.id}
-                disabled={ids.includes(t.id)}
-                onClick={() =>
-                  edit({
-                    lists: lists.map((p) =>
-                      p.id === view ? { ...p, ids: [...p.ids, t.id] } : p,
-                    ),
-                  })
-                }
-              >
-                <Cover track={t} />
-                <TrackTitle track={t} />
-                {ids.includes(t.id) ? <Check /> : <Plus />}
-              </button>
-            ))}
+            {Object.values(tracks)
+              .filter((t) => !t.session)
+              .map((t) => (
+                <button
+                  className="result"
+                  key={t.id}
+                  disabled={ids.includes(t.id)}
+                  onClick={() =>
+                    edit({
+                      lists: lists.map((p) =>
+                        p.id === view ? { ...p, ids: [...p.ids, t.id] } : p,
+                      ),
+                    })
+                  }
+                >
+                  <Cover track={t} />
+                  <TrackTitle track={t} />
+                  {ids.includes(t.id) ? <Check /> : <Plus />}
+                </button>
+              ))}
             <button className="primary" onClick={close}>
               Xong
             </button>
@@ -1116,7 +1217,7 @@ function App() {
                 </button>
               </>
             )}
-            {view !== "likes" && (
+            {view !== "likes" && !list?.youtube && (
               <button
                 className="action danger"
                 onClick={() =>
@@ -1150,26 +1251,28 @@ function App() {
         modalBox(
           "Thêm vào playlist",
           <>
-            {lists.map((p) => (
-              <button
-                key={p.id}
-                disabled={p.ids.includes(target)}
-                className="result"
-                onClick={() => {
-                  edit({
-                    lists: lists.map((x) =>
-                      x.id === p.id ? { ...x, ids: [...x.ids, target] } : x,
-                    ),
-                  });
-                  close();
-                  toast("Đã thêm vào " + p.name);
-                }}
-              >
-                <Cover n={p.cover} />
-                {p.name}
-                {p.ids.includes(target) ? <Check /> : <Plus />}
-              </button>
-            ))}
+            {lists
+              .filter((p) => !p.youtube)
+              .map((p) => (
+                <button
+                  key={p.id}
+                  disabled={p.ids.includes(target)}
+                  className="result"
+                  onClick={() => {
+                    edit({
+                      lists: lists.map((x) =>
+                        x.id === p.id ? { ...x, ids: [...x.ids, target] } : x,
+                      ),
+                    });
+                    close();
+                    toast("Đã thêm vào " + p.name);
+                  }}
+                >
+                  <Cover n={p.cover} />
+                  {p.name}
+                  {p.ids.includes(target) ? <Check /> : <Plus />}
+                </button>
+              ))}
             <button className="action" onClick={() => open("create", target)}>
               <Plus />
               Tạo playlist mới
@@ -1181,11 +1284,13 @@ function App() {
 }
 function Editor({
   mode,
+  youtube,
   track,
   close,
   navigate,
 }: {
   mode: string;
+  youtube: () => void;
   track?: Track;
   close: () => void;
   navigate: (id: string) => void;
@@ -1221,6 +1326,13 @@ function Editor({
           : "Chỉnh sửa playlist";
   return (
     <Modal title={title} close={close}>
+      {profile && (
+        <button className="action profile-connect" onClick={youtube}>
+          <Youtube />
+          {account ? "Tài khoản Google và YouTube" : "Đăng nhập bằng Google"}
+          <ChevronDown size={16} />
+        </button>
+      )}
       <form
         className="editor"
         onSubmit={(e) => {
@@ -1294,4 +1406,6 @@ function Editor({
     </Modal>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+export function mount(root: HTMLElement) {
+  createRoot(root).render(<App />);
+}

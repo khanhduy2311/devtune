@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Quyền riêng tư · DevTune</title>
+    <link rel="icon" href="/logo.svg" />
+    <link rel="stylesheet" href="/info.css" />
+  </head>
+  <body>
+    <header>
+      <a href="/"
+        ><img src="/logo.svg" width="28" height="28" alt="" />DevTune</a
+      ><a href="/">Mở trình phát ↗</a>
+    </header>
+    <main>
+      <h1>Quyền riêng tư</h1>
+      <p>
+        DevTune là trình phát nhạc cá nhân. Bạn có thể dùng thư viện khách trên
+        trình duyệt hoặc đăng nhập bằng Google để lưu thư viện DevTune và mở
+        playlist YouTube.
+      </p>
+      <h2>DevTune đọc những gì?</h2>
+      <p>
+        DevTune dùng dịch vụ API YouTube. Khi bạn đồng ý, Google cấp mã định
+        danh tài khoản và quyền chỉ đọc YouTube. DevTune dùng mã định danh để
+        tách thư viện của bạn. Ứng dụng lấy tên và ảnh kênh, playlist do kênh sở
+        hữu, Video đã thích, cùng tiêu đề, tác giả, ảnh, thời lượng và trạng
+        thái phát của video bạn mở.
+      </p>
+      <p>
+        DevTune không nhận mật khẩu Google và không sửa playlist, lượt thích hay
+        video trên YouTube. Bạn có thể nhập link hoặc chọn CSV từ Google
+        Takeout. Tệp CSV được phân tích trên máy. Các ID video được dùng để hỏi
+        YouTube thông tin và khả năng phát.
+      </p>
+      <h2>Dữ liệu được lưu ở đâu?</h2>
+      <ul>
+        <li>
+          Trình duyệt dùng cookie phiên mã hóa, tối đa 7 ngày, để duy trì đăng
+          nhập. Máy chủ DevTune dùng thông tin phiên để yêu cầu dữ liệu từ
+          Google. Danh mục YouTube bạn chỉ mở xem nằm trong bộ nhớ của trang. Dữ
+          liệu này được tải lại từ YouTube khi đăng nhập và khi bạn làm mới.
+        </li>
+        <li>
+          Thư viện khách và mỗi tài khoản dùng vùng lưu riêng trong trình duyệt.
+          Lịch sử nghe, lệnh gần đây, âm lượng, Pixel Pet và tệp nhạc từ máy chỉ
+          được lưu cục bộ bằng localStorage và IndexedDB. Chúng có thể còn trên
+          thiết bị sau khi bạn đăng xuất.
+        </li>
+        <li>
+          Khi bạn chủ động lưu bản sao, thả tim hoặc thêm bài vào playlist,
+          DevTune lưu liên kết và thông tin bài tương ứng. Với tài khoản Google,
+          DevTune tự đồng bộ playlist riêng, bài yêu thích, tên hiển thị, lượt
+          lặp và giao diện vào kho Vercel Blob riêng tư dưới dạng mã hóa. Dữ
+          liệu này được duy trì cho tới khi bạn xóa. Tệp âm thanh không được
+          đồng bộ. Tài khoản khách chỉ đồng bộ khi bạn bật ghép thiết bị.
+        </li>
+      </ul>
+      <h2>Chia sẻ và bảo vệ</h2>
+      <p>
+        Vercel cung cấp hạ tầng chạy ứng dụng, xử lý yêu cầu và lưu bản đồng bộ.
+        Khi tải ảnh, thông tin hoặc trình phát nhúng, trình duyệt liên hệ Google
+        và YouTube. Các nhà cung cấp có thể nhận thông tin kỹ thuật như địa chỉ
+        IP, loại trình duyệt và sử dụng cookie theo chính sách của họ. Xem
+        <a href="https://policies.google.com/privacy"
+          >Chính sách quyền riêng tư của Google</a
+        >.
+      </p>
+      <p>
+        DevTune dùng dữ liệu Google cho những chức năng bạn yêu cầu, không bán
+        dữ liệu, dùng để quảng cáo cá nhân hóa hay huấn luyện mô hình. Việc sử
+        dụng và chuyển giao dữ liệu Google tuân theo
+        <a
+          href="https://developers.google.com/terms/api-services-user-data-policy"
+          >Google API Services User Data Policy</a
+        >, bao gồm các yêu cầu về Limited Use.
+      </p>
+      <h2>Đăng xuất, thu hồi quyền và xóa</h2>
+      <p>
+        Trong <strong>YouTube</strong>, bấm tên kênh và chọn
+        <strong>Đăng xuất</strong> để kết thúc phiên.
+        <strong>Gỡ quyền Google</strong> thu hồi quyền liên kết. Bạn cũng có thể
+        <a href="https://security.google.com/settings/security/permissions"
+          >thu hồi quyền tại Google</a
+        >. Các bản sao bạn đã tạo trong DevTune độc lập với danh mục YouTube.
+      </p>
+      <p>
+        Để xóa thư viện DevTune trước khi ngắt liên kết, chọn
+        <strong>Xóa dữ liệu DevTune</strong> và xác nhận. Thao tác xóa bản trên
+        mây và dữ liệu của tài khoản trên trình duyệt đó. Các thiết bị khác vẫn
+        có thể giữ bản cục bộ. Dùng chức năng xóa dữ liệu trang web trên từng
+        trình duyệt để xóa tất cả bản cục bộ, bao gồm thư viện khách. Với mã
+        ghép thiết bị, vào <strong>Đồng bộ thiết bị</strong> để xóa bản trên
+        mây. Việc xóa dữ liệu DevTune không xóa gì trên YouTube.
+      </p>
+      <h2>Liên hệ</h2>
+      <p>
+        Nếu cần hỗ trợ, sử dụng địa chỉ email hỗ trợ trên màn hình cấp quyền
+        Google cho DevTune hoặc
+        <a href="https://github.com/khanhduy2311/devtune/issues"
+          >trang hỗ trợ dự án</a
+        >. Không đăng thông tin tài khoản, mã ghép hay liên kết riêng tư lên
+        trang hỗ trợ công khai.
+      </p>
+    </main>
+    <footer>
+      <a href="/">DevTune</a><a href="/privacy.html">Quyền riêng tư</a
+      ><a href="/terms.html">Điều khoản</a>
+    </footer>
+  </body>
+</html>

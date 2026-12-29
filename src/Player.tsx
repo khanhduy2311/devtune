@@ -34,6 +34,7 @@ import {
 } from "./playback";
 import { Cover, Favorite, TrackTitle, styleVar, Equalizer } from "./ui";
 import { Timeline, nextWaveStyle } from "./Waveform";
+import { PetButton } from "./PixelPet";
 export function Video({
   t,
   token,
@@ -113,7 +114,15 @@ export function Video({
     </section>
   );
 }
-export function Player({ queue, room }: { queue: () => void; room: boolean }) {
+export function Player({
+  queue,
+  room,
+  pet,
+}: {
+  queue: () => void;
+  room: boolean;
+  pet: () => void;
+}) {
   const { current, random, loop, loading, playing, round, error } =
     usePlayerWithoutTime();
   const t = useLib((l) => l.tracks[current]);
@@ -262,6 +271,7 @@ export function Player({ queue, room }: { queue: () => void; room: boolean }) {
           {t && <Timeline track={t} />}
         </div>
         <div className="tools">
+          <PetButton open={pet} />
           <button className="icon" title="Hàng đợi" onClick={queue}>
             <ListMusic />
           </button>

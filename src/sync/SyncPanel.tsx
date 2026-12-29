@@ -18,6 +18,7 @@ import {
   Monitor,
 } from "lucide-react";
 import { Modal } from "../ui";
+import { account } from "../account/session";
 import { useLib } from "../store";
 import { pairingCode } from "./crypto";
 import {
@@ -136,7 +137,7 @@ export function SyncPanel({
   const [reveal, setReveal] = useState(false);
   const [showQR, setShowQR] = useState(false);
   const [confirm, setConfirm] = useState<"delete" | "leave" | "">("");
-  const count = useLib((l) => l.lists.length);
+  const count = useLib((l) => l.lists.filter((p) => !p.youtube).length);
   const code = pairingCode(input);
   const valid = !!code;
   const finish = () => {
@@ -164,6 +165,53 @@ export function SyncPanel({
             ? "Chưa thể cập nhật"
             : "Đã đồng bộ"
       : "Nghe trên nhiều thiết bị";
+  if (account)
+    return (
+      <Modal title="Đồng bộ tài khoản" close={close}>
+        <div className="sync-panel">
+          <div className="sync-state" role="status">
+            <Cloud size={24} />
+            <div>
+              <strong>
+                {busy
+                  ? "Đang đồng bộ…"
+                  : error
+                    ? "Chưa đồng bộ được"
+                    : dirty
+                      ? "Đang chờ lưu"
+                      : linked
+                        ? "Đã đồng bộ"
+                        : "Chưa kết nối"}
+              </strong>
+              <small>
+                {count} playlist DevTune {updated && " · " + updated}
+              </small>
+            </div>
+          </div>
+          <p>
+            Đăng nhập cùng tài khoản Google trên thiết bị khác để dùng lại
+            playlist DevTune, bài yêu thích, lượt lặp và giao diện. Tệp nhạc,
+            lịch sử và Pixel Pet được lưu riêng trên từng máy.
+          </p>
+          <p>
+            Playlist YouTube được đọc từ kênh của bạn. Thay đổi trong DevTune
+            không sửa dữ liệu trên YouTube.
+          </p>
+          {error && (
+            <p role="alert" className="sync-error">
+              {error}
+            </p>
+          )}
+          <button
+            className="primary"
+            onClick={() => void syncNow()}
+            disabled={busy}
+          >
+            Đồng bộ ngay
+          </button>
+        </div>
+      </Modal>
+    );
   return (
     <Modal title="Đồng bộ thiết bị" close={close}>
       <div className="sync-panel">

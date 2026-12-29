@@ -49,10 +49,12 @@ export function Modal({
   title,
   close,
   children,
+  className,
 }: {
   title: string;
   close: () => void;
   children: ReactNode;
+  className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -62,6 +64,7 @@ export function Modal({
   }, []);
   return (
     <dialog
+      className={className}
       aria-label={title}
       ref={ref}
       onCancel={close}
@@ -83,14 +86,6 @@ export function Modal({
 }
 export const styleVar = (name: string, value: string) =>
   ({ ["--" + name]: value }) as CSSProperties;
-export const themes = [
-  "#b69aff",
-  "#67debb",
-  "#ff97bf",
-  "#7abaff",
-  "#ffb474",
-  "#ff75e5",
-];
 export function trackTime(track: Track) {
   if (track.timing === "live") return "LIVE";
   if (track.duration) return clock(track.duration);

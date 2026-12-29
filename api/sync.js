@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { configuration, matchingAccount, sameSite } from "../server/account.js";
 import { get, put, del, BlobPreconditionFailedError } from "@vercel/blob";
 
 // Each key addresses exactly one opaque private object. The browser sends
@@ -57,11 +58,23 @@ export default {
       .get("authorization")
       ?.match(/^Bearer ([A-Za-z0-9_-]{43})$/)?.[1];
     if (!proof) return respond(401);
+    const signed = request.headers.get("x-devtune") === "account-v1";
     if (
       request.headers.get("content-type") !== "application/json" ||
-      request.headers.get("x-devtune") !== "sync-v1"
+      (!signed && request.headers.get("x-devtune") !== "sync-v1")
     )
       return respond(415);
+    let user;
+    if (signed) {
+      const config = configuration(request);
+      if (
+        !config ||
+        !sameSite(request) ||
+        !(await matchingAccount(request, config))
+      )
+        return respond(401);
+      user = request.headers.get("x-devtune-user");
+    }
     if (Number(request.headers.get("content-length")) > maxSize + 512)
       return respond(413);
     let data;
@@ -98,8 +111,11 @@ export default {
       return respond(400);
     if (!allowed(request, action === "create")) return respond(429);
     if (!process.env.BLOB_READ_WRITE_TOKEN) return respond(503);
-    const path =
-      "library-v1/" + createHash("sha256").update(proof).digest("hex") + ".bin";
+    const path = signed
+      ? "accounts-v1/" + user + ".bin"
+      : "library-v1/" +
+        createHash("sha256").update(proof).digest("hex") +
+        ".bin";
     try {
       if (action === "read") {
         const result = await get(path, {

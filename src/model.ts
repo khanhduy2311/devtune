@@ -11,8 +11,16 @@ export type Track = {
   video?: string;
   timing?: "live" | "unavailable";
   custom?: boolean;
+  /** Loaded from the authenticated catalog and discarded with this tab. */
+  session?: boolean;
 };
-export type List = { id: string; name: string; cover: number; ids: string[] };
+export type List = {
+  id: string;
+  name: string;
+  cover: number;
+  ids: string[];
+  youtube?: string;
+};
 export const waveStyles = ["bars", "ribbon", "pixel"] as const;
 export type WaveStyle = (typeof waveStyles)[number];
 export const wallpapers = ["neon", "rain", "auto", "still"] as const;
@@ -30,6 +38,8 @@ export type Library = {
   username: string;
   avatar: number;
   theme: number;
+  accent?: string;
+  glass?: number;
   animated: boolean;
   waveStyle: WaveStyle;
   volume: number;
@@ -70,7 +80,10 @@ export function readVideos(value: string) {
 export function getIds(l: Library, id: string) {
   if (id === "likes") return l.likes;
   if (id === "history") return l.history;
-  if (id === "library") return Object.keys(l.tracks).reverse();
+  if (id === "library")
+    return Object.keys(l.tracks)
+      .filter((k) => !l.tracks[k].session)
+      .reverse();
   return l.lists.find((p) => p.id === id)?.ids ?? [];
 }
 /** Store the visible order, including a sort applied before an arrow click. */
@@ -88,7 +101,12 @@ export function reorder(
   if (l.view === "library") {
     // Library order is newest first, i.e. the reverse of insertion order.
     return {
-      tracks: Object.fromEntries(ids.reverse().map((id) => [id, l.tracks[id]])),
+      tracks: Object.fromEntries(
+        [
+          ...ids.reverse(),
+          ...Object.keys(l.tracks).filter((k) => l.tracks[k].session),
+        ].map((id) => [id, l.tracks[id]]),
+      ),
     };
   }
   return { lists: l.lists.map((p) => (p.id === l.view ? { ...p, ids } : p)) };

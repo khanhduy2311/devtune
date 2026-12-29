@@ -1,4 +1,6 @@
 import { create } from "zustand";
+import { account, storageKey } from "./account/session";
+import { persistentLibrary, retainSavedTracks } from "./account/library";
 import type { FocusSession } from "./focus";
 import { lookupVideo } from "./youtube";
 import demo from "./demo.json" with { type: "json" };
@@ -28,6 +30,8 @@ const initial: Library = {
   history: [],
   view: "midnight",
   theme: 0,
+  accent: "",
+  glass: 0,
   avatar: 7,
   username: "dev_user",
   volume: 70,
@@ -35,23 +39,33 @@ const initial: Library = {
   waveStyle: "bars",
   mono: true,
 };
-export const starter = installAlbum(initial, album);
-const key = "devtune-v1";
+export const starter: Library = account
+  ? {
+      ...initial,
+      lists: [],
+      tracks: {},
+      likes: [],
+      view: "library",
+      username: "DevTune",
+    }
+  : installAlbum(initial, album);
+const key = storageKey("devtune-v1");
 function restore(): Library {
   try {
     const l = JSON.parse(localStorage.getItem(key) || "null");
-    if (l?.lists && l.tracks) return { ...initial, ...l };
+    if (l?.lists && l.tracks)
+      return { ...starter, ...l, installedPlaylists: l.installedPlaylists };
   } catch {
     /* Start in memory when storage is disabled. */
   }
-  return initial;
+  return starter;
 }
 export const useLib = create<Library>(() => {
   const stored = restore();
-  const library = installAlbum(stored, album);
+  const library = account ? stored : installAlbum(stored, album);
   const linked = linkedPlaylist(library, new URL(location.href));
   const ready = linked ? { ...library, view: linked } : library;
-  if (ready !== stored) {
+  if (ready !== stored || stored === starter) {
     try {
       localStorage.setItem(key, JSON.stringify(ready));
     } catch {
@@ -60,8 +74,10 @@ export const useLib = create<Library>(() => {
   }
   return ready;
 });
-export const lib = useLib.getState,
-  edit = useLib.setState;
+export const lib = useLib.getState;
+export function edit(change: Partial<Library>) {
+  useLib.setState(retainSavedTracks(lib(), change));
+}
 const l = lib(),
   first = getIds(l, l.view).length ? l.view : "library";
 type Player = {
@@ -107,17 +123,20 @@ export function toast(message: string) {
 }
 useLib.subscribe((data, old) => {
   try {
-    localStorage.setItem(key, JSON.stringify(data));
+    localStorage.setItem(key, JSON.stringify(persistentLibrary(data)));
   } catch {
     toast("Không thể lưu thay đổi vào trình duyệt.");
   }
   const p = state();
-  const ids = getIds(data, p.source);
   if (
     !p.focus &&
     p.source !== "history" &&
-    getIds(old, p.source).join() !== ids.join()
+    (data.tracks !== old.tracks ||
+      data.lists !== old.lists ||
+      data.likes !== old.likes)
   ) {
+    const ids = getIds(data, p.source);
+    if (getIds(old, p.source).join() === ids.join()) return;
     const queue = p.random
       ? [
           ...p.queue.filter((id) => ids.includes(id)),
@@ -185,9 +204,17 @@ export async function metadata(id: string) {
   }
 }
 export function fillMissingTimes() {
-  for (const track of Object.values(lib().tracks)) {
-    if (track.video && !track.duration) void metadata(track.id);
+  queueMetadata(Object.keys(lib().tracks));
+}
+export function queueMetadata(ids: string[]) {
+  const pending = ids.filter((id) => {
+    const t = lib().tracks[id];
+    return t?.video && !t.duration && t.timing !== "live" && !t.session;
+  });
+  async function worker() {
+    while (pending.length) await metadata(pending.shift()!);
   }
+  for (let i = 0; i < 3; i++) void worker();
 }
 export function addLinks(text: string, target: string) {
   const parsed = readVideos(text);
@@ -227,11 +254,7 @@ export function addLinks(text: string, target: string) {
       " bài" +
       (rest ? " · Bỏ qua " + rest + " mục trùng hoặc không hợp lệ" : ""),
   );
-  const pending = ids.filter((id) => !lib().tracks[id].duration);
-  async function worker() {
-    while (pending.length) await metadata(pending.shift()!);
-  }
-  for (let i = 0; i < 3; i++) void worker();
+  queueMetadata(ids);
   return true;
 }
 

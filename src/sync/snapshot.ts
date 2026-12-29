@@ -1,4 +1,6 @@
 import demo from "../demo.json" with { type: "json" };
+import { maxGlass, isHex, palettes } from "../theme.ts";
+import { restoreBrowsing } from "../account/library.ts";
 import {
   waveStyles,
   wallpapers,
@@ -15,6 +17,8 @@ type Preferences = Pick<
   | "username"
   | "avatar"
   | "theme"
+  | "accent"
+  | "glass"
   | "waveStyle"
   | "wallpaper"
   | "mono"
@@ -123,7 +127,13 @@ export function validate(value: unknown): Snapshot {
     preferences: {
       username: str(p.username, 64),
       avatar: integer(p.avatar, 8),
-      theme: integer(p.theme, 5),
+      theme: integer(p.theme, palettes.length - 1),
+      ...(p.accent === undefined
+        ? {}
+        : {
+            accent: p.accent === "" || isHex(p.accent) ? p.accent : invalid(),
+          }),
+      ...(p.glass === undefined ? {} : { glass: integer(p.glass, maxGlass) }),
       waveStyle: option(p.waveStyle, waveStyles),
       wallpaper: option(p.wallpaper, wallpapers),
       mono: option(p.mono, [true, false]),
@@ -133,18 +143,20 @@ export function validate(value: unknown): Snapshot {
 }
 export function snapshot(l: Library): Snapshot {
   const tracks = Object.values(l.tracks).filter(
-    (t) => !t.localFile && (t.video || bundled.has(t.id)),
+    (t) => !t.session && !t.localFile && (t.video || bundled.has(t.id)),
   );
   const shared = new Set(tracks.map((t) => t.id));
   return validate({
     v: 1,
     tracks,
     likes: l.likes.filter((id) => shared.has(id)),
-    lists: l.lists.map((p) => ({
-      ...p,
-      id: p.id === l.installedPlaylists?.test ? "test" : p.id,
-      ids: p.ids.filter((id) => shared.has(id)),
-    })),
+    lists: l.lists
+      .filter((p) => !p.youtube)
+      .map((p) => ({
+        ...p,
+        id: p.id === l.installedPlaylists?.test ? "test" : p.id,
+        ids: p.ids.filter((id) => shared.has(id)),
+      })),
     preferences: l,
   });
 }
@@ -300,7 +312,7 @@ export function materialize(l: Library, data: Snapshot): Library {
     builtIns.includes(l.view) || lists.some((p) => p.id === l.view)
       ? l.view
       : "library";
-  return {
+  return restoreBrowsing(l, {
     ...l,
     ...data.preferences,
     tracks,
@@ -308,5 +320,5 @@ export function materialize(l: Library, data: Snapshot): Library {
     history: l.history.filter((id) => tracks[id]),
     likes: keepFiles(data.likes, l.likes),
     view,
-  };
+  });
 }

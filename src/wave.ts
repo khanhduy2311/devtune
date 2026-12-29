@@ -1,13 +1,6 @@
 import type { Track, WaveStyle } from "./model";
 
-// Three related colors for each theme, brightest on the part already heard.
-const gradients = [
-  ["#8bb4ff", "#b69aff", "#f497e0"],
-  ["#49cdea", "#69e8bc", "#cff68e"],
-  ["#c498ff", "#ff93c5", "#ffc18c"],
-  ["#938bff", "#7abaff", "#69f0da"],
-  ["#ff819b", "#ffb474", "#ffe797"],
-];
+import { palette } from "./theme.ts";
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 const tau = 2 * Math.PI;
 const { sin, cos } = Math;
@@ -48,6 +41,7 @@ export function buildWave(
   track: Track | undefined,
   mode: WaveStyle,
   theme: number,
+  accent: string,
 ) {
   const mini = !track;
   const seed = seedOf(track?.id ?? "preview");
@@ -71,7 +65,8 @@ export function buildWave(
     profile[i] =
       (0.13 + 0.97 * profileAt(track?.peaks, seed, u)) * bias * grain;
   }
-  const colors = gradients[theme] ?? gradients[0];
+  const preset = palette(theme);
+  const colors = [preset.left, accent, preset.right];
   const tint = ctx.createLinearGradient(0, 0, width, 0);
   tint.addColorStop(0, colors[0]);
   tint.addColorStop(0.53, colors[1]);

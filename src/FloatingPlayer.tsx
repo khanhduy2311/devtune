@@ -11,7 +11,8 @@ import {
 import type { Track } from "./model";
 import { useLib, usePlayer, toast } from "./store";
 import { advance, toggle } from "./playback";
-import { Cover, TrackTitle, styleVar, themes } from "./ui";
+import { Cover, TrackTitle } from "./ui";
+import { themeStyle } from "./theme";
 import { Video } from "./Player";
 import "./float.css";
 
@@ -45,6 +46,8 @@ export function FloatingPlayer({ t, token }: { t?: Track; token: number }) {
   const [floating, setFloating] = useState<Document | null>(null);
   const child = useRef<Window | null>(null);
   const theme = useLib((l) => l.theme);
+  const accent = useLib((l) => l.accent);
+  const glass = useLib((l) => l.glass);
   const playing = usePlayer((p) => p.playing);
   const shown = !!(t?.video && token);
   useEffect(
@@ -129,7 +132,7 @@ export function FloatingPlayer({ t, token }: { t?: Track; token: number }) {
         </button>
       )}
       {createPortal(
-        <div className="float-app" style={styleVar("accent", themes[theme])}>
+        <div className="float-app" style={themeStyle({ theme, accent, glass })}>
           {shown ? (
             <Video t={t} token={token} floating />
           ) : (

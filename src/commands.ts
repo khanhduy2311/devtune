@@ -1,19 +1,15 @@
 import { maxMinutes, type FocusOptions } from "./focus.ts";
 import { norm, type Track } from "./model.ts";
 
-export const themeNames = [
-  "midnight",
-  "mint",
-  "rose",
-  "blue",
-  "ember",
-  "cyberpunk",
-];
+export { themeNames } from "./theme.ts";
 export const commandHelp = [
   ["focus 25m", "Xếp nhạc cho 25 phút tập trung"],
   ["play", "Phát một bài hoặc playlist"],
   ["repeat 3", "Đặt 3 lượt cho bài hiện tại"],
-  ["theme cyberpunk", "Đổi màu chủ đạo"],
+  ["theme cyberpunk", "Đổi giao diện"],
+  ["studio", "Mở Theme Studio"],
+  ["pet", "Tùy chỉnh Pixel Pet"],
+  ["youtube", "Thư viện YouTube"],
   ["volume 65", "Âm lượng từ 0 đến 100"],
   ["shuffle", "Phát trộn một playlist"],
   ["sleep 30m", "Hẹn giờ tạm dừng"],

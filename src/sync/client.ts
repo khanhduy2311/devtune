@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { account, storageKey } from "../account/session";
 import { lib, edit, starter, useLib, state, patch, metadata } from "../store";
 import { getIds, type Library } from "../model";
 import { unload, endFocus } from "../playback";
@@ -28,16 +29,18 @@ type Status = {
   missing: boolean;
 };
 type Action = "create" | "read" | "update" | "delete";
-const key = "devtune-sync-v1";
+const key = storageKey("devtune-sync-v1");
 const failure = "Chưa kết nối được máy chủ. Các thay đổi vẫn ở trên máy.";
 const noSpace =
   "Trình duyệt chưa lưu được mã. Hãy sao chép mã trước khi đóng trang.";
 function restore(): Session | undefined {
   try {
     const data = JSON.parse(localStorage.getItem(key) ?? "null");
+    if (account && data && data.owner === account.id) data.code = account.key;
     if (
       data &&
       pairingCode(data.code) &&
+      (!account || data.code === account.key) &&
       typeof data.version === "string" &&
       Number.isFinite(data.checked)
     ) {
@@ -65,12 +68,12 @@ export const useSync = create<Status>(() => ({
   missing: false,
 }));
 const status = useSync.setState;
-export const deviceCode = () => session?.code ?? "";
+export const deviceCode = () => (account ? "" : (session?.code ?? ""));
 export function takeInvitation() {
   if (!location.hash.startsWith("#pair=")) return "";
   const code = pairingCode(location.hash);
   history.replaceState(null, "", location.pathname + location.search);
-  return code;
+  return account ? "" : code;
 }
 class SyncError extends Error {
   status: number;
@@ -78,6 +81,7 @@ class SyncError extends Error {
     super(
       (
         {
+          401: "Phiên tài khoản đã thay đổi. Hãy tải lại trang và đăng nhập lại.",
           404: "Không tìm thấy thư viện. Kiểm tra mã hoặc tạo bản đồng bộ mới.",
           409: "Máy khác vừa thay đổi thư viện. Hãy đồng bộ lại rồi thử tiếp.",
           413: "Thư viện vượt dung lượng đồng bộ. Dữ liệu trên máy vẫn được giữ.",
@@ -100,11 +104,12 @@ async function request(
       method: "POST",
       cache: "no-store",
       redirect: "error",
-      credentials: "omit",
+      credentials: account ? "same-origin" : "omit",
       headers: {
         "Content-Type": "application/json",
         Authorization: "Bearer " + vault.proof,
-        "X-DevTune": "sync-v1",
+        "X-DevTune": account ? "account-v1" : "sync-v1",
+        ...(account ? { "X-DevTune-User": account.id } : {}),
       },
       body: JSON.stringify({ action, version, box }),
       signal: AbortSignal.timeout(18000),
@@ -195,7 +200,12 @@ function accept(
   session = { code, version, base: cloud, checked: Date.now() };
   let error = "";
   try {
-    localStorage.setItem(key, JSON.stringify(session));
+    localStorage.setItem(
+      key,
+      JSON.stringify(
+        account ? { ...session, code: undefined, owner: account.id } : session,
+      ),
+    );
   } catch {
     error = noSpace;
   }
@@ -232,7 +242,7 @@ async function run(task: (valid: () => boolean) => Promise<void>) {
 }
 
 export function createSync() {
-  if (session) return;
+  if (session || account) return;
   return run(async (valid) => {
     const data = snapshot(lib()),
       code = newCode(),
@@ -243,7 +253,7 @@ export function createSync() {
   });
 }
 export function joinSync(input: string) {
-  if (session) return;
+  if (session || account) return;
   return run(async (valid) => {
     const code = pairingCode(input),
       vault = await unlock(code);
@@ -261,8 +271,40 @@ export function joinSync(input: string) {
     }
   });
 }
+// First sign-in on this device. Only initialize an empty remote on a real
+// 404. Network or decryption errors must never replace another device's data.
+function connectAccount(code: string) {
+  return run(async (valid) => {
+    const vault = await unlock(code);
+    const local = snapshot(lib());
+    const read = () => request(vault, "read");
+    let result;
+    try {
+      result = await read();
+    } catch (error) {
+      if (!(error instanceof SyncError) || error.status !== 404 || !valid())
+        throw error;
+      try {
+        const created = await request(vault, "create", undefined, local);
+        if (valid()) accept(code, created.version, local, local);
+        return;
+      } catch (conflict) {
+        if (!(conflict instanceof SyncError) || conflict.status !== 409)
+          throw conflict;
+        result = await read();
+      }
+    }
+    if (!valid()) return;
+    const cloud = validate(await vault.open(result.box));
+    if (!valid()) return;
+    const combined = merge(snapshot(starter), snapshot(lib()), cloud, true);
+    apply(combined);
+    accept(code, result.version, cloud, cloud);
+  });
+}
 export function syncNow() {
   const current = session;
+  if (!current && account) return connectAccount(account.key);
   if (!current) return;
   return run(async (valid) => {
     const { code, base, version } = current;
@@ -334,6 +376,8 @@ const fields: (keyof Library)[] = [
   "lists",
   "likes",
   "theme",
+  "accent",
+  "glass",
   "username",
   "avatar",
   "waveStyle",
@@ -361,11 +405,11 @@ export function watchSync() {
   });
   function check() {
     if (
-      session &&
+      (session || account) &&
       !useSync.getState().missing &&
       !document.hidden &&
       navigator.onLine &&
-      Date.now() - session.checked > 15000
+      Date.now() - (session?.checked ?? 0) > 15000
     )
       void syncNow();
   }
@@ -406,7 +450,7 @@ export function watchSync() {
   document.addEventListener("visibilitychange", check);
   window.addEventListener("storage", storage);
   const timer = window.setInterval(check, 300000);
-  if (session) void syncNow();
+  if (session || account) void syncNow();
   return () => {
     unsubscribe();
     window.clearTimeout(scheduled);

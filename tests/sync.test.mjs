@@ -94,7 +94,9 @@ test("reject invalid fields, duplicate IDs, dangling references and unknown sche
     (s) => s.lists[0].ids.push("file-7"),
     (s) => (s.tracks[1].plays = 100),
     (s) => s.likes.push(s.likes[0]),
-    (s) => (s.preferences.theme = 6),
+    (s) => (s.preferences.theme = 12),
+    (s) => (s.preferences.glass = 71),
+    (s) => (s.preferences.accent = "url(bad)"),
     (s) => (s.preferences.waveStyle = "unknown"),
   ]) {
     const doc = snapshot(device());

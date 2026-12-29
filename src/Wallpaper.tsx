@@ -11,14 +11,14 @@ import {
 import { edit, useLib, lib, usePlayer, state, toast } from "./store";
 import { wallpapers } from "./model";
 import { makeCity, skyAt } from "./city";
-import { themes } from "./ui";
+import { accentText } from "./theme";
 import { readLevels } from "./meter";
 import "./wallpaper.css";
 
 export function LiveScene({ cover, room }: { cover: number; room: boolean }) {
   const mode = useLib((l) => l.wallpaper),
     animated = useLib((l) => l.animated),
-    theme = useLib((l) => l.theme);
+    accent = useLib(accentText);
   const ref = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -62,14 +62,7 @@ export function LiveScene({ cover, room }: { cover: number; room: boolean }) {
       const hour = new Date().getHours();
       sky = skyAt(hour, mode, cover);
       el!.dataset.sky = sky;
-      painter = makeCity(
-        el!.width,
-        el!.height,
-        mode,
-        cover,
-        hour,
-        themes[theme],
-      );
+      painter = makeCity(el!.width, el!.height, mode, cover, hour, accent);
       wake();
     }
     const ro = new ResizeObserver(resize);
@@ -96,7 +89,7 @@ export function LiveScene({ cover, room }: { cover: number; room: boolean }) {
       document.removeEventListener("visibilitychange", wake);
       reduced.removeEventListener("change", wake);
     };
-  }, [mode, theme, animated, cover, room]);
+  }, [mode, accent, animated, cover, room]);
   return mode === "still" ? null : (
     <canvas className="city" ref={ref} data-mode={mode} aria-hidden />
   );

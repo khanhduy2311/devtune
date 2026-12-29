@@ -1,5 +1,6 @@
 // Store user-selected audio locally. Only the small track records go into localStorage.
 import type { Track } from "./model";
+import { storageKey } from "./account/session";
 
 const storeName = "files";
 function access<T>(
@@ -7,7 +8,7 @@ function access<T>(
   operation: (store: IDBObjectStore) => IDBRequest<T>,
 ): Promise<T> {
   return new Promise((resolve, reject) => {
-    const open = indexedDB.open("devtune-audio", 1);
+    const open = indexedDB.open(storageKey("devtune-audio"), 1);
     open.onupgradeneeded = () => open.result.createObjectStore(storeName);
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
