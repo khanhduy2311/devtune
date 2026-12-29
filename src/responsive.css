@@ -181,7 +181,7 @@ h1 {
     width: 48px;
   }
   .row {
-    grid-template-columns: 43px minmax(0, 1fr) 17% 20% 8% 6%;
+    grid-template-columns: 43px minmax(0, 1fr) 16% 18% var(--order-width) 7% 6%;
   }
   .index,
   .hover-play {
@@ -371,7 +371,9 @@ h1 {
     margin-top: 8px;
   }
   .row {
-    grid-template-columns: 36px minmax(0, 1fr) 96px 47px 34px;
+    grid-template-columns: 36px minmax(0, 1fr) 100px var(
+        --order-width
+      ) 43px 34px;
   }
   .row .duration {
     display: none;
@@ -518,7 +520,10 @@ h1 {
     display: none;
   }
   .row {
-    grid-template-columns: minmax(0, 1fr) 94px 36px;
+    grid-template-columns: minmax(0, 1fr) 94px var(--order-width) 32px;
+  }
+  .table {
+    --order-width: 72px;
   }
   .song-link {
     grid-column: 1;
@@ -527,7 +532,7 @@ h1 {
   .song-link .art {
     width: 37px;
   }
-  .labels:nth-child(1) > span:nth-child(2) {
+  .table .labels > span:nth-child(2) {
     padding-left: 9px;
     justify-self: start;
   }
@@ -600,6 +605,28 @@ h1 {
   }
   .app.with-video .add {
     margin-top: 0;
+  }
+}
+@media (max-width: 440px) {
+  .table {
+    --order-width: 38px;
+  }
+  .order-label span {
+    display: none;
+  }
+  .order-label svg {
+    display: block;
+  }
+  .reorder {
+    flex-direction: column;
+    gap: 0;
+  }
+  .reorder button {
+    height: 30px;
+    width: 36px;
+  }
+  .song {
+    min-height: 64px;
   }
 }
 @media (max-width: 380px) {

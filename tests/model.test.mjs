@@ -1,6 +1,39 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { afterEnd, readVideos, shuffle, clock, norm } from "../src/model.ts";
+import {
+  afterEnd,
+  readVideos,
+  shuffle,
+  clock,
+  norm,
+  getIds,
+  reorder,
+} from "../src/model.ts";
+
+test("Moving a track saves the visible order without changing another collection", () => {
+  const ids = ["c", "b", "a"];
+  const library = {
+    tracks: { a: { title: "Alice" }, b: { title: "Bao" }, c: { title: "Chi" } },
+    lists: [
+      { id: "playlist", ids },
+      { id: "other", ids },
+    ],
+    likes: ids,
+    history: ids,
+  };
+  for (const view of ["playlist", "likes", "library"]) {
+    const before = { ...library, view };
+    assert.equal(reorder(before, ids, 0, -1), null);
+    assert.equal(reorder(before, ids, 2, 1), null);
+    const after = { ...before, ...reorder(before, ids, 1, -1) };
+    assert.deepEqual(getIds(after, view), ["b", "c", "a"]);
+    assert.deepEqual(getIds(after, "other"), ["c", "b", "a"]);
+    const sorted = { ...before, ...reorder(before, ["a", "b", "c"], 1, 1) };
+    assert.deepEqual(getIds(sorted, view), ["a", "c", "b"]);
+    assert.deepEqual(getIds(before, view), ["c", "b", "a"]);
+  }
+  assert.equal(reorder({ ...library, view: "history" }, ids, 1, 1), null);
+});
 
 test("Video URL formats, batches, duplicate and invalid links", () => {
   const a = "abcdefghijk",

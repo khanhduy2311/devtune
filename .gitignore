@@ -3,8 +3,7 @@ dist
 .work
 *.local
 .vercel
-.env
-.env.*
+.env*
 *.log
 *.tsbuildinfo
 .DS_Store

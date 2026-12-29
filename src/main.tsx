@@ -26,6 +26,7 @@ import {
   Pencil,
   ArrowUp,
   ArrowDown,
+  ArrowUpDown,
   Copy,
   ExternalLink,
   AudioLines,
@@ -48,7 +49,7 @@ import {
   updateTrack,
   like,
 } from "./store";
-import { clock, link, getIds, norm, type Track } from "./model";
+import { clock, link, getIds, norm, reorder, type Track } from "./model";
 import { start, toggle, unload } from "./playback";
 import {
   Cover,
@@ -172,17 +173,43 @@ function App() {
         ? tracks[current].title + " · DevTune"
         : "DevTune — " + title;
   }, [playing, current, tracks, title]);
-  function move(delta: number) {
-    if (!list) return;
-    const newIds = ids.slice(),
-      i = ids.indexOf(target);
-    newIds.splice(i, 1);
-    newIds.splice(i + delta, 0, target);
-    edit({
-      lists: lists.map((p) => (p.id === view ? { ...p, ids: newIds } : p)),
-    });
+  const canMove = view !== "history";
+  const [moved, announce] = useState("");
+  function move(index: number, delta: -1 | 1, button: HTMLButtonElement) {
+    const changes = reorder(l, ids, index, delta);
+    if (!changes) return;
+    const row = button.closest<HTMLElement>(".song");
+    const id = ids[index];
+    edit(changes);
+    if (source === view && !state().random)
+      patch({ queue: getIds(lib(), view) });
     setSort(0);
-    close();
+    announce(
+      tracks[id].title +
+        " · Vị trí " +
+        (index + delta + 1) +
+        " trên " +
+        ids.length,
+    );
+    requestAnimationFrame(() => {
+      if (!row?.isConnected) return;
+      row.scrollIntoView({ block: "nearest" });
+      if (
+        l.animated &&
+        matchMedia("(prefers-reduced-motion: no-preference)").matches
+      ) {
+        row.animate(
+          [
+            {
+              transform: "translateY(" + -delta * row.offsetHeight + "px)",
+              background: "var(--tint)",
+            },
+            { transform: "none" },
+          ],
+          { duration: 200, easing: "ease-out" },
+        );
+      }
+    });
   }
   function remove() {
     const without = (a: string[]) => a.filter((id) => id !== target);
@@ -528,12 +555,23 @@ function App() {
                 </button>
               </form>
             )}
-            <section className="table">
+            <section className={canMove ? "table" : "table fixed-order"}>
+              <span role="status" className="sr-only">
+                {moved}
+              </span>
               <header className="row labels">
                 <span>#</span>
                 <span>Bài hát</span>
                 <span className="duration">Thời lượng</span>
                 <span className="count-label">Số lần phát</span>
+                <span className="order-label">
+                  {canMove && (
+                    <>
+                      <span>Thứ tự</span>
+                      <ArrowUpDown size={15} aria-label="Thứ tự" />
+                    </>
+                  )}
+                </span>
                 <span className="spacer" />
                 <button
                   className={"icon " + (sort ? "active" : "")}
@@ -600,6 +638,28 @@ function App() {
                       >
                         <Plus size={14} />
                       </button>
+                    </div>
+                    <div className="reorder">
+                      {canMove && (
+                        <>
+                          <button
+                            title="Di chuyển lên"
+                            aria-label={"Di chuyển lên " + t.title}
+                            disabled={index === 0}
+                            onClick={(e) => move(index, -1, e.currentTarget)}
+                          >
+                            <ArrowUp size={16} />
+                          </button>
+                          <button
+                            title="Di chuyển xuống"
+                            aria-label={"Di chuyển xuống " + t.title}
+                            disabled={index === ids.length - 1}
+                            onClick={(e) => move(index, 1, e.currentTarget)}
+                          >
+                            <ArrowDown size={16} />
+                          </button>
+                        </>
+                      )}
                     </div>
                     <Favorite id={id} />
                     <button
@@ -845,26 +905,6 @@ function App() {
               <Heart />
               {likes.includes(target) ? "Bỏ yêu thích" : "Thêm vào yêu thích"}
             </button>
-            {list && (
-              <>
-                <button
-                  className="action"
-                  disabled={ids[0] === target}
-                  onClick={() => move(-1)}
-                >
-                  <ArrowUp />
-                  Di chuyển lên
-                </button>
-                <button
-                  className="action"
-                  disabled={ids.at(-1) === target}
-                  onClick={() => move(1)}
-                >
-                  <ArrowDown />
-                  Di chuyển xuống
-                </button>
-              </>
-            )}
             {selected.video && (
               <>
                 <a

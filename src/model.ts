@@ -62,6 +62,26 @@ export function getIds(l: Library, id: string) {
   if (id === "library") return Object.keys(l.tracks).reverse();
   return l.lists.find((p) => p.id === id)?.ids ?? [];
 }
+/** Store the visible order, including a sort applied before an arrow click. */
+export function reorder(
+  l: Library,
+  visible: readonly string[],
+  index: number,
+  delta: -1 | 1,
+): Partial<Library> | null {
+  const dest = index + delta;
+  if (l.view === "history" || !visible[index] || !visible[dest]) return null;
+  const ids = [...visible];
+  [ids[index], ids[dest]] = [ids[dest], ids[index]];
+  if (l.view === "likes") return { likes: ids };
+  if (l.view === "library") {
+    // Library order is newest first, i.e. the reverse of insertion order.
+    return {
+      tracks: Object.fromEntries(ids.reverse().map((id) => [id, l.tracks[id]])),
+    };
+  }
+  return { lists: l.lists.map((p) => (p.id === l.view ? { ...p, ids } : p)) };
+}
 export function afterEnd(
   round: number,
   plays: number,
