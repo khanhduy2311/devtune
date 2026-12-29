@@ -4,7 +4,7 @@
 
 [Mở ứng dụng](https://devtune-six.vercel.app/) · [Music Terminal](#music-terminal) · [Phím tắt](#phím-tắt) · [Đồng bộ thiết bị](#đồng-bộ-thiết-bị)
 
-**Midnight Code** có sẵn 8 bản lo-fi để nghe thử. [Playlist test](https://devtune-six.vercel.app/?playlist=test) gồm 9 video YouTube, tổng cộng 40:09. Mở liên kết để xem danh sách rồi nhấn **Phát tất cả** khi muốn nghe.
+Trong thư viện khách, **Midnight Code** có sẵn 8 bản lo-fi để nghe thử. [Playlist test](https://devtune-six.vercel.app/?playlist=test) gồm 9 video YouTube, tổng cộng 40:09. Mở liên kết để xem danh sách rồi nhấn **Phát tất cả** khi muốn nghe.
 
 DevTune thêm *test* vào thư viện một lần. Nếu bạn đổi tên, sắp xếp lại hoặc xóa playlist, lần mở sau sẽ giữ thay đổi đó. [Danh sách công khai](../src/test-playlist.json) lưu mã video và thông tin từng bài.
 
@@ -12,9 +12,25 @@ DevTune thêm *test* vào thư viện một lần. Nếu bạn đổi tên, sắ
 
 Chọn **Tạo playlist**, đặt tên và chọn ảnh bìa. Dán một hoặc nhiều link vào ô YouTube. Bạn có thể tách các link bằng dấu cách, dấu phẩy hoặc xuống dòng. Nếu tất cả đều hợp lệ, DevTune thêm các bài vào đầu playlist theo đúng thứ tự đã dán. Khi gõ link thủ công, nhấn <kbd>Enter</kbd> hoặc nút **+**.
 
-DevTune nhận link video thông thường, youtu.be, YouTube Music, Shorts, live và embed. Nếu địa chỉ có cả mã video lẫn mã playlist, ứng dụng chỉ thêm video đó. Để nhập nhiều bài, hãy dán từng link video thay vì đường dẫn chung của playlist YouTube.
+DevTune nhận link video thông thường, youtu.be, YouTube Music, Shorts, live và embed. Nếu địa chỉ có cả mã video lẫn mã playlist, ứng dụng chỉ thêm video đó. Để nhập toàn bộ, chọn **YouTube → Nhập playlist** rồi dán đường dẫn chia sẻ.
 
 Nút **Thêm tệp nhạc từ máy** mở trình chọn tệp. DevTune lưu một bản sao trong IndexedDB của trình duyệt. Nếu xóa dữ liệu trang, bạn sẽ mất thư viện cục bộ và các bản sao này. Tệp gốc trên máy vẫn còn.
+
+## Google và YouTube
+
+- **Đăng nhập bằng Google** mở thư viện DevTune riêng. Tài khoản mới bắt đầu trống. Muốn mang theo playlist khách, tải bản sao SQLite trước khi đăng nhập rồi gộp tệp vào tài khoản.
+- **Đăng nhập và liên kết YouTube** xin thêm quyền chỉ đọc. Nếu đã đăng nhập, chọn **Liên kết YouTube** với cùng tài khoản. Mở playlist của kênh hoặc **Video đã thích**. Chọn **Lưu bản sao để sửa** nếu muốn đổi thứ tự. Khi lưu danh sách đã thích, bạn có thể đánh dấu thêm các bài vào **Yêu thích** trên DevTune.
+- [YouTube trả về playlist do kênh sở hữu](https://developers.google.com/youtube/v3/docs/playlists/list#mine). Với playlist của kênh khác mà bạn đã lưu, dùng link chia sẻ. [Xem sau và lịch sử xem](https://developers.google.com/youtube/v3/docs/playlistItems/list#errors) không đọc được qua API. Nếu có tệp CSV của từng playlist từ [Google Takeout](https://takeout.google.com/), hãy chọn tệp đã giải nén trong **Nhập playlist**. DevTune bỏ qua video trùng, đã gỡ, đặt riêng tư hoặc chặn nhúng khi API báo trạng thái đó.
+
+Trong bảng YouTube, bấm tên tài khoản để đăng xuất, đổi tài khoản, gỡ quyền hoặc xóa dữ liệu DevTune. Đăng xuất vẫn giữ dữ liệu riêng trên trình duyệt. Trên máy dùng chung, dùng cửa sổ riêng tư và đóng tất cả cửa sổ đó sau khi đồng bộ xong.
+
+## Sao lưu SQLite
+
+1. Vào **Cài đặt → Sao lưu SQLite** hoặc dùng lệnh `backup`. Kiểm tra số bài, số playlist và mục yêu thích. Các playlist YouTube chỉ đang xem cần được lưu thành bản sao trước.
+2. Chọn **Tải tệp SQLite** để giữ tệp chuẩn SQLite 3. Nếu muốn bảo vệ thông tin riêng, bật **Đặt mật khẩu cho tệp**. Cất mật khẩu riêng với tệp `.sqlite.enc`. DevTune không thể cấp lại mật khẩu.
+3. Mở **Khôi phục**, chọn tệp DevTune tối đa 16 MB, nhập mật khẩu nếu có và kiểm tra số bài. Chọn **Gộp vào thư viện**. Các bài hiện có được giữ nguyên. Playlist đã đổi nội dung được giữ ở cả hai phiên bản. Bạn có thể chọn lấy cả tên, giao diện và Pixel Pet trong tệp.
+
+Tệp lưu link và thông tin bài hát. Video, nội dung tệp nhạc cục bộ, lịch sử và thông tin đăng nhập không nằm trong bản sao. Giữ riêng tệp âm thanh gốc. Nếu video ngừng cho phép phát trên YouTube, bản sao chỉ giúp bạn tra lại thông tin bài. Nên giữ hai bản ở hai nơi và thử khôi phục định kỳ.
 
 ## Lượt phát và thứ tự
 
@@ -63,6 +79,8 @@ Nhấn <kbd>Ctrl</kbd> + <kbd>K</kbd> hoặc <kbd>⌘</kbd> + <kbd>K</kbd>. Trê
 | `volume 65`, `prev`, `next`, `pause` | Chỉnh âm lượng, về bài trước, chuyển bài, tạm dừng. |
 | `theme cyberpunk`, `wallpaper rain`, `wave pixel` | Đổi màu chủ đạo, bật cảnh mưa đêm hoặc chuyển sang sóng pixel. |
 | `room`, `sync`, `help` | Mở phòng nghe, bảng đồng bộ hoặc danh sách lệnh. |
+| `studio`, `pet` | Mở Theme Studio hoặc tùy chỉnh Pixel Pet. |
+| `youtube`, `backup` | Mở thư viện YouTube hoặc bảng sao lưu SQLite. |
 
 Terminal lưu tối đa 12 lệnh gần đây trên máy. Bấm biểu tượng thùng rác trong Terminal để xóa lịch sử.
 
@@ -86,6 +104,10 @@ Với nhạc mẫu và tệp trên máy, [sóng âm](../src/wave.ts) phản hồ
 
 ## Đồng bộ thiết bị
 
+Nếu đã đăng nhập, dùng cùng tài khoản Google trên thiết bị kia. Thư viện DevTune tự đồng bộ. Pixel Pet lưu riêng trên mỗi thiết bị. Mèo chuyển động khi nghe nhạc, chỉ thời gian phát nhạc mẫu và tệp âm thanh trên máy mới được tính để mở phụ kiện.
+
+Nếu dùng tài khoản khách, hãy ghép hai thiết bị bằng mã.
+
 **Giữ kín mã ghép và ảnh QR.** Người có mã có thể đọc, sửa hoặc xóa bản đồng bộ. Nếu mất mã và không còn thiết bị nào đã ghép, máy chủ không thể khôi phục mã.
 
 1. Trên máy có thư viện bạn muốn dùng, chọn **Đồng bộ thiết bị** rồi **Bật đồng bộ trên máy này**.
@@ -97,7 +119,7 @@ Với nhạc mẫu và tệp trên máy, [sóng âm](../src/wave.ts) phản hồ
 | Playlist, thứ tự, lượt phát từng bài, mục yêu thích, thông tin bài mẫu và video YouTube | Tệp nhạc cá nhân, lịch sử nghe, lịch sử lệnh |
 | Tên, ảnh đại diện, phông chữ, màu, sóng âm, hình nền và tùy chọn chuyển động | Âm lượng, chế độ lặp cả danh sách, vị trí nghe, hẹn giờ, phiên Focus |
 
-DevTune gửi thay đổi sau khoảng hai giây. Ứng dụng kiểm tra khi mở trang, khi quay lại tab, khi có mạng trở lại và định kỳ khi tab đang hiện. Nhấn **Đồng bộ ngay** trên máy thứ hai để lấy bản mới nhất.
+DevTune lưu trên trình duyệt ngay khi bạn sửa, rồi gộp các thay đổi để gửi sau khoảng 8 giây với tài khoản Google hoặc 3 giây với mã ghép. Chờ trạng thái **Đã đồng bộ** trước khi đóng tab. Nhấn **Đồng bộ ngay** trên máy thứ hai để lấy bản mới nhất.
 
 Nếu hai máy cùng chỉnh sửa, DevTune so sánh từng bản với lần đồng bộ gần nhất để gộp các thay đổi độc lập. Hai lần sửa cùng một trường có thể ghi đè nhau.
 

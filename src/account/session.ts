@@ -1,5 +1,10 @@
-export type Account = { id: string; key: string };
-type Session = { enabled: boolean; id?: string; key?: string };
+export type Account = { id: string; key: string; youtube: boolean };
+type Session = {
+  enabled: boolean;
+  id?: string;
+  key?: string;
+  youtube?: boolean;
+};
 export let account: Account | undefined;
 const params = new URLSearchParams(location.search);
 export const signInResult = params.get("google");
@@ -54,7 +59,7 @@ async function readSession() {
     /^[\w-]{43}$/.test(data.id) &&
     /^dt1\.[\w-]{43}$/.test(data.key || "")
   )
-    return { id: data.id, key: data.key! };
+    return { id: data.id, key: data.key!, youtube: data.youtube !== false };
 }
 export async function checkGoogle() {
   if (available === undefined) await readSession();

@@ -6,7 +6,7 @@ import { unsupported, validVideo } from "./youtubeData";
 export async function publicPlaylist(id: string, signal: AbortSignal) {
   if (id === "WL" || id === "LL")
     throw new Error(
-      id === "WL" ? unsupported : "Hãy đăng nhập để mở Video đã thích.",
+      id === "WL" ? unsupported : "Hãy liên kết YouTube để mở Video đã thích.",
     );
   await loadApi();
   signal.throwIfAborted();

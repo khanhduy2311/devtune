@@ -1001,6 +1001,19 @@ dialog .primary {
   padding: 38px 0;
   color: #aeaebd;
 }
+.library-welcome {
+  display: grid;
+  gap: 16px;
+  text-align: center;
+  font-size: 13px;
+}
+.library-welcome .primary {
+  min-height: 40px;
+  padding-inline: 16px;
+}
+.library-welcome button:last-child:hover {
+  color: var(--accent);
+}
 @keyframes equalize {
   from {
     transform: scaleY(0.35);

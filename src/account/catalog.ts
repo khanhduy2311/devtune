@@ -15,7 +15,7 @@ export const readable = (error: unknown) =>
     ? error.message
     : "Không kết nối được với YouTube. Hãy thử lại.";
 export async function refreshCatalog() {
-  if (!account || useCatalog.getState().busy) return;
+  if (!account?.youtube || useCatalog.getState().busy) return;
   useCatalog.setState({ busy: true, error: "" });
   try {
     const data = await api(AbortSignal.timeout(90000)).catalog();

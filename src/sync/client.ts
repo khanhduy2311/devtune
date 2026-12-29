@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { account, storageKey } from "../account/session";
+import { database } from "../backup/database";
 import { lib, edit, starter, useLib, state, patch, metadata } from "../store";
 import { getIds, type Library } from "../model";
 import { unload, endFocus } from "../playback";
@@ -31,8 +32,9 @@ type Status = {
 type Action = "create" | "read" | "update" | "delete";
 const key = storageKey("devtune-sync-v1");
 const failure = "Chưa kết nối được máy chủ. Các thay đổi vẫn ở trên máy.";
-const noSpace =
-  "Trình duyệt chưa lưu được mã. Hãy sao chép mã trước khi đóng trang.";
+const noSpace = account
+  ? "Trình duyệt chưa lưu được trạng thái đồng bộ. Hãy sao lưu SQLite trước khi đóng trang."
+  : "Trình duyệt chưa lưu được mã. Hãy sao chép mã trước khi đóng trang.";
 function restore(): Session | undefined {
   try {
     const data = JSON.parse(localStorage.getItem(key) ?? "null");
@@ -92,13 +94,23 @@ class SyncError extends Error {
     this.status = http;
   }
 }
+async function openSnapshot(vault: Vault, box: string) {
+  const value = await vault.open(box);
+  if (value instanceof Uint8Array)
+    return (await database({ file: value })).library;
+  return validate(value);
+}
 async function request(
   vault: Vault,
   action: Action,
   version?: string,
   data?: Snapshot,
 ) {
-  const box = data ? await vault.seal(data) : undefined;
+  const box = data
+    ? account
+      ? await vault.seal(await database({ library: data }), 1024 * 1024)
+      : await vault.seal(data)
+    : undefined;
   try {
     const response = await fetch("/api/sync", {
       method: "POST",
@@ -182,7 +194,7 @@ function apply(data: Snapshot) {
       void metadata(t.id);
   }
 }
-function schedule(delay = 2000) {
+function schedule(delay = account ? 8000 : 3000) {
   window.clearTimeout(scheduled);
   scheduled = window.setTimeout(() => void syncNow(), delay);
 }
@@ -258,7 +270,7 @@ export function joinSync(input: string) {
     const code = pairingCode(input),
       vault = await unlock(code);
     const result = await request(vault, "read");
-    const remote = validate(await vault.open(result.box));
+    const remote = await openSnapshot(vault, result.box);
     if (!valid()) return;
     const local = snapshot(lib());
     // Starter records absent from the server should not be reinstalled just
@@ -271,8 +283,8 @@ export function joinSync(input: string) {
     }
   });
 }
-// First sign-in on this device. Only initialize an empty remote on a real
-// 404. Network or decryption errors must never replace another device's data.
+// An empty version means this account has not saved anything yet. Wait for
+// the first change before spending a write, then check again for other devices.
 function connectAccount(code: string) {
   return run(async (valid) => {
     const vault = await unlock(code);
@@ -284,6 +296,10 @@ function connectAccount(code: string) {
     } catch (error) {
       if (!(error instanceof SyncError) || error.status !== 404 || !valid())
         throw error;
+      if (equal(local, snapshot(starter))) {
+        accept(code, "", local, local);
+        return;
+      }
       try {
         const created = await request(vault, "create", undefined, local);
         if (valid()) accept(code, created.version, local, local);
@@ -295,7 +311,7 @@ function connectAccount(code: string) {
       }
     }
     if (!valid()) return;
-    const cloud = validate(await vault.open(result.box));
+    const cloud = await openSnapshot(vault, result.box);
     if (!valid()) return;
     const combined = merge(snapshot(starter), snapshot(lib()), cloud, true);
     apply(combined);
@@ -304,7 +320,7 @@ function connectAccount(code: string) {
 }
 export function syncNow() {
   const current = session;
-  if (!current && account) return connectAccount(account.key);
+  if (account && !current?.version) return connectAccount(account.key);
   if (!current) return;
   return run(async (valid) => {
     const { code, base, version } = current;
@@ -316,9 +332,7 @@ export function syncNow() {
       // meantime, read its version and reconcile before the next attempt.
       if (attempt || equal(snapshot(lib()), base)) {
         const result = await request(vault, "read", version);
-        cloud = result.unchanged
-          ? base
-          : validate(await vault.open(result.box));
+        cloud = result.unchanged ? base : await openSnapshot(vault, result.box);
         tag = result.version;
       }
       if (!valid()) return;
@@ -366,7 +380,8 @@ export function eraseCloud() {
   if (!current) return;
   return run(async (valid) => {
     const vault = await unlock(current.code);
-    if (valid()) await request(vault, "delete", current.version);
+    if (valid() && current.version)
+      await request(vault, "delete", current.version);
     if (valid()) disconnect();
   });
 }
@@ -409,7 +424,7 @@ export function watchSync() {
       !useSync.getState().missing &&
       !document.hidden &&
       navigator.onLine &&
-      Date.now() - (session?.checked ?? 0) > 15000
+      Date.now() - (session?.checked ?? 0) > 300000
     )
       void syncNow();
   }
@@ -449,8 +464,11 @@ export function watchSync() {
   window.addEventListener("focus", check);
   document.addEventListener("visibilitychange", check);
   window.addEventListener("storage", storage);
-  const timer = window.setInterval(check, 300000);
-  if (session || account) void syncNow();
+  const timer = window.setInterval(check, 1800000);
+  if (session && !equal(snapshot(lib()), session.base)) {
+    status({ dirty: true });
+    void syncNow();
+  } else if (session || account) check();
   return () => {
     unsubscribe();
     window.clearTimeout(scheduled);

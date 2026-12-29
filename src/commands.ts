@@ -10,6 +10,7 @@ export const commandHelp = [
   ["studio", "Mở Theme Studio"],
   ["pet", "Tùy chỉnh Pixel Pet"],
   ["youtube", "Thư viện YouTube"],
+  ["backup", "Sao lưu và khôi phục SQLite"],
   ["volume 65", "Âm lượng từ 0 đến 100"],
   ["shuffle", "Phát trộn một playlist"],
   ["sleep 30m", "Hẹn giờ tạm dừng"],

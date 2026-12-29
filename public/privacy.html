@@ -22,9 +22,10 @@
       </p>
       <h2>DevTune đọc những gì?</h2>
       <p>
-        DevTune dùng dịch vụ API YouTube. Khi bạn đồng ý, Google cấp mã định
-        danh tài khoản và quyền chỉ đọc YouTube. DevTune dùng mã định danh để
-        tách thư viện của bạn. Ứng dụng lấy tên và ảnh kênh, playlist do kênh sở
+        Khi đăng nhập bằng Google, DevTune dùng mã định danh để tách riêng thư
+        viện của bạn. Đăng nhập cơ bản chỉ cần quyền nhận diện tài khoản. Nếu
+        liên kết thêm YouTube, bạn có thể cấp quyền chỉ đọc. Khi đó ứng dụng
+        dùng dịch vụ API YouTube để lấy tên và ảnh kênh, playlist do kênh sở
         hữu, Video đã thích, cùng tiêu đề, tác giả, ảnh, thời lượng và trạng
         thái phát của video bạn mở.
       </p>
@@ -52,9 +53,18 @@
           Khi bạn chủ động lưu bản sao, thả tim hoặc thêm bài vào playlist,
           DevTune lưu liên kết và thông tin bài tương ứng. Với tài khoản Google,
           DevTune tự đồng bộ playlist riêng, bài yêu thích, tên hiển thị, lượt
-          lặp và giao diện vào kho Vercel Blob riêng tư dưới dạng mã hóa. Dữ
-          liệu này được duy trì cho tới khi bạn xóa. Tệp âm thanh không được
-          đồng bộ. Tài khoản khách chỉ đồng bộ khi bạn bật ghép thiết bị.
+          lặp và giao diện bằng SQLite nén, mã hóa rồi gửi vào kho Vercel Blob
+          riêng tư. Khóa đồng bộ tài khoản được tạo từ mã định danh và khóa bí
+          mật trên máy chủ. Không tải video hoặc tệp âm thanh lên kho đồng bộ.
+          Tài khoản khách chỉ đồng bộ khi bạn bật ghép thiết bị.
+        </li>
+        <li>
+          Bản sao SQLite tải xuống chứa thông tin bài, playlist đã lưu, mục yêu
+          thích, tên hiển thị, cài đặt giao diện và Pixel Pet. Bạn có thể đặt
+          mật khẩu riêng cho bản sao. Nếu bỏ qua, ai có tệp đều đọc được dữ liệu
+          này. Việc tạo và mở tệp diễn ra trong trình duyệt. Khi gộp vào thư
+          viện đang đồng bộ, các mục được lưu cũng sẽ đồng bộ. Nếu xóa dữ liệu
+          DevTune, bạn cần tự xóa các tệp sao lưu đã tải.
         </li>
       </ul>
       <h2>Chia sẻ và bảo vệ</h2>

@@ -1,12 +1,18 @@
 export function GoogleButton({
   disabled = false,
   text = "Đăng nhập bằng Google",
+  youtube = false,
 }: {
   disabled?: boolean;
   text?: string;
+  youtube?: boolean;
 }) {
   return (
-    <form method="post" action="/api/google?op=login" className="google-form">
+    <form
+      method="post"
+      action={youtube ? "/api/google?op=youtube" : "/api/google?op=login"}
+      className="google-form"
+    >
       <button disabled={disabled} className="google-button" type="submit">
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
           <path

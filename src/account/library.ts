@@ -95,6 +95,9 @@ export function importPlaylist(
   const ids = [...new Set(items.map((t) => t.id))];
   for (const t of items.slice().reverse()) {
     const prev = tracks[t.id];
+    // Session previews were inserted in playback order. Remove each transient
+    // key before promoting it so the newest-first library keeps that order.
+    if (prev?.session) delete tracks[t.id];
     tracks[t.id] =
       prev && (!prev.session || !t.duration)
         ? saved(prev)

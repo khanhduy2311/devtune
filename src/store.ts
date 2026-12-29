@@ -222,7 +222,9 @@ export function addLinks(text: string, target: string) {
     list = l.lists.find((x) => x.id === target);
   const ids = parsed.ids
     .map((v) => "yt-" + v)
-    .filter((id) => (list ? !list.ids.includes(id) : !l.tracks[id]));
+    .filter((id) =>
+      list ? !list.ids.includes(id) : !l.tracks[id] || l.tracks[id].session,
+    );
   if (!ids.length) {
     toast(
       parsed.ids.length
@@ -264,7 +266,11 @@ export function insertTracks(batch: Track[], target: string) {
   const tracks = { ...l.tracks };
   const ids = batch.map((t) => t.id);
   // The library shows newest entries first. Keep each batch in input order.
-  for (const track of batch.slice().reverse()) tracks[track.id] = track;
+  for (const track of batch.slice().reverse()) {
+    const { session: _, ...saved } = track;
+    if (track.session) delete tracks[track.id];
+    tracks[track.id] = saved;
+  }
   edit({
     tracks,
     lists: l.lists.map((x) =>

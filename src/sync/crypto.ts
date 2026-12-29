@@ -1,3 +1,5 @@
+import { compress, expand } from "./compression.ts";
+
 // The capability for the server and the key for the snapshot are separate
 // outputs from HKDF. Only the pairing code can derive both.
 const encoder = new TextEncoder(),
@@ -53,18 +55,22 @@ export async function unlock(input: string) {
   );
   return {
     proof,
-    async seal(snapshot: unknown) {
+    async seal(snapshot: unknown, limit = 384 * 1024) {
+      const payload =
+        snapshot instanceof Uint8Array
+          ? await compress(snapshot)
+          : encoder.encode(JSON.stringify(snapshot));
       const iv = crypto.getRandomValues(new Uint8Array(12));
       const cipher = await crypto.subtle.encrypt(
         { name: "AES-GCM", iv, additionalData: context },
         key,
-        encoder.encode(JSON.stringify(snapshot)),
+        payload,
       );
       const combined = new Uint8Array(iv.length + cipher.byteLength);
       combined.set(iv);
       combined.set(new Uint8Array(cipher), iv.length);
       const box = to64(combined);
-      if (box.length > 384 * 1024)
+      if (box.length > limit)
         throw new Error(
           "Thư viện quá lớn để đồng bộ. Dữ liệu trên máy vẫn được giữ.",
         );
@@ -78,6 +84,11 @@ export async function unlock(input: string) {
           key,
           bytes.slice(12),
         );
+        const bytesOut = new Uint8Array(plain);
+        // Existing accounts and guest pairing use JSON. Compressed SQLite
+        // snapshots can be identified unambiguously after authentication.
+        if (bytesOut[0] === 0x1f && bytesOut[1] === 0x8b)
+          return await expand(bytesOut);
         return JSON.parse(decoder.decode(plain)) as unknown;
       } catch {
         throw new Error(

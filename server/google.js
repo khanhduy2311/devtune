@@ -38,21 +38,26 @@ const signOut = (c) => [
   clearCookie(c, "flow"),
 ];
 
-async function begin(c, oauth) {
+async function begin(c, oauth, youtube, owner) {
   const state = random(),
     verifier = random(),
     nonce = random();
   const url = oauth.generateAuthUrl({
-    access_type: "offline",
-    prompt: "select_account consent",
-    scope: ["openid", scope],
+    access_type: youtube ? "offline" : "online",
+    prompt: youtube ? "select_account consent" : "select_account",
+    scope: youtube ? ["openid", scope] : ["openid"],
     state,
     nonce,
     code_challenge: createHash("sha256").update(verifier).digest("base64url"),
     code_challenge_method: "S256",
   });
   return redirect(url, [
-    await sealCookie(c, "flow", { state, verifier, nonce }, 600),
+    await sealCookie(
+      c,
+      "flow",
+      { state, verifier, nonce, youtube, owner },
+      600,
+    ),
   ]);
 }
 async function finish(request, c, oauth) {
@@ -70,11 +75,11 @@ async function finish(request, c, oauth) {
       code,
       codeVerifier: flow.verifier,
     });
-    if (
-      !tokens.access_token ||
-      !tokens.id_token ||
-      !tokens.scope?.split(" ").includes(scope)
-    )
+    // Older flows predate sign-in without YouTube. Only a new explicitly
+    // basic flow can succeed without the read-only grant.
+    const youtube = flow.youtube !== false;
+    if (!tokens.access_token || !tokens.id_token) return error("failed");
+    if (youtube && !tokens.scope?.split(" ").includes(scope))
       return error("scope");
     const verified = await oauth.verifyIdToken({
       idToken: tokens.id_token,
@@ -82,11 +87,13 @@ async function finish(request, c, oauth) {
     });
     const claims = verified.getPayload();
     if (!claims?.sub || claims.nonce !== flow.nonce) return error("state");
+    if (flow.owner && claims.sub !== flow.owner) return error("mismatch");
     const cookie = await sealCookie(
       c,
       "session",
       {
         sub: claims.sub,
+        youtube,
         access: tokens.access_token,
         refresh: tokens.refresh_token,
         until: tokens.expiry_date || Date.now() + 3500 * 1000,
@@ -166,8 +173,10 @@ export function googleHandler(
     const c = configuration(request);
     const url = new URL(request.url);
     const callback = request.method === "GET" && url.searchParams.has("state");
+    const operation = url.searchParams.get("op");
     const login =
-      request.method === "POST" && url.searchParams.get("op") === "login";
+      request.method === "POST" &&
+      (operation === "login" || operation === "youtube");
     if (!callback && request.method !== "POST") return respond(405);
     if (!callback && !sameSite(request)) return respond(403);
     if (
@@ -186,7 +195,13 @@ export function googleHandler(
       clientSecret: c.clientSecret,
       redirectUri: c.origin + "/api/google",
     });
-    if (login) return begin(c, oauth);
+    if (login) {
+      const youtube = operation === "youtube";
+      const current = youtube
+        ? await readCookie(request, c, "session")
+        : undefined;
+      return begin(c, oauth, youtube, current?.sub);
+    }
     if (callback) return finish(request, c, oauth);
     if (Number(request.headers.get("content-length")) > 4096)
       return respond(413);
@@ -218,9 +233,13 @@ export function googleHandler(
         return respond(502, { done: false }, signOut(c));
       }
     }
+    if (action === "youtube" && token.youtube === false)
+      return respond(403, {
+        error: { errors: [{ reason: "insufficientPermissions" }] },
+      });
     let access = token.access;
     const cookies = [];
-    if (token.until <= Date.now() + 90000) {
+    if (token.youtube !== false && token.until <= Date.now() + 90000) {
       if (!token.refresh) return respond(401, {}, signOut(c));
       try {
         oauth.setCredentials({ refresh_token: token.refresh });
@@ -235,6 +254,7 @@ export function googleHandler(
             "session",
             {
               sub: token.sub,
+              youtube: true,
               access,
               refresh: credentials.refresh_token || token.refresh,
               until: credentials.expiry_date || Date.now() + 3500 * 1000,
@@ -255,6 +275,7 @@ export function googleHandler(
           enabled: true,
           id: accountId(c, token.sub),
           key: accountCode(c, token.sub),
+          youtube: token.youtube !== false,
         },
         cookies,
       );

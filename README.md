@@ -51,9 +51,20 @@ Focus chọn 6 trong 8 bài mẫu, xếp thành 9 lượt vừa tròn **25:00** 
 
 [Hướng dẫn](docs/guide.md) · [Phím tắt](docs/guide.md#phím-tắt) · [Khi chuyển tab](docs/guide.md#khi-chuyển-tab)
 
-## Thư viện của bạn
+## Mang thư viện sang máy khác
 
-Mặc định, DevTune lưu thư viện trong trình duyệt. Bạn có thể [ghép điện thoại với máy tính](docs/guide.md#đồng-bộ-thiết-bị) bằng mã QR để đồng bộ playlist, lượt phát và giao diện. Tệp nhạc trên máy không được tải lên máy chủ.
+Mở **YouTube → Đăng nhập bằng Google** để lưu playlist, bài yêu thích, lượt lặp và giao diện theo tài khoản. Chọn **Đăng nhập và liên kết YouTube** nếu muốn mở thêm playlist của kênh và *Video đã thích*. Bấm **Lưu bản sao để sửa** để sắp xếp lại các bài trong DevTune. [Cách nhập từ YouTube](docs/guide.md#google-và-youtube)
+
+Muốn giữ một bản riêng? Gõ `backup` để tải [tệp SQLite](docs/guide.md#sao-lưu-sqlite) có link, tiêu đề, thời lượng và thứ tự bài. Bạn có thể đặt mật khẩu cho tệp. Thư viện khách vẫn dùng được [mã QR](docs/guide.md#đồng-bộ-thiết-bị). Video và tệp nhạc cá nhân không được tải lên kho đồng bộ.
+
+## Góc nghe nhạc
+
+<p align="center">
+  <img src="docs/theme-studio.png" width="64%" alt="Theme Studio với nền thành phố neon, mã màu HEX, lựa chọn phông chữ và ba kiểu sóng">
+  <img src="docs/pixel-pet.png" width="31.4%" alt="Mochi trong bảng Pixel Pet, với bốn màu lông và sáu phụ kiện">
+</p>
+
+Gõ `studio` để thử 12 bảng màu, chỉnh màu nhấn, độ trong suốt, phông chữ, nền và sóng âm. Gõ `pet` để đặt tên cho mèo hoặc chọn màu lông. Mochi mở khóa món phụ kiện đầu tiên sau 15 phút nghe nhạc mẫu hoặc nhạc trên máy.
 
 ## Chạy trên máy
 

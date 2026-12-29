@@ -30,6 +30,7 @@ const cookie = (r, name) =>
     .split(";")[0];
 
 async function authenticate(subject, testcase = "ok") {
+  const basic = testcase === "basic";
   let nonce,
     verifier,
     revoked = false,
@@ -46,7 +47,10 @@ async function authenticate(subject, testcase = "ok") {
             refresh_token: "top-secret-refresh",
             id_token: "id_token",
             expiry_date: Date.now() + (testcase === "refresh" ? 0 : 300000),
-            scope: testcase === "denied" ? "openid" : "openid " + youtubeScope,
+            scope:
+              basic || testcase === "denied"
+                ? "openid"
+                : "openid " + youtubeScope,
           },
         };
       };
@@ -82,7 +86,7 @@ async function authenticate(subject, testcase = "ok") {
     },
   );
   const start = await handle(
-    new Request(endpoint + "?op=login", {
+    new Request(endpoint + (basic ? "?op=login" : "?op=youtube"), {
       method: "POST",
       headers: { origin },
     }),
@@ -90,7 +94,14 @@ async function authenticate(subject, testcase = "ok") {
   assert.equal(start.status, 303);
   const url = new URL(start.headers.get("location"));
   assert.equal(url.origin, "https://accounts.google.com");
-  assert.equal(url.searchParams.get("scope"), "openid " + youtubeScope);
+  assert.equal(
+    url.searchParams.get("scope"),
+    basic ? "openid" : "openid " + youtubeScope,
+  );
+  assert.equal(
+    url.searchParams.get("access_type"),
+    basic ? "online" : "offline",
+  );
   assert.equal(url.searchParams.get("redirect_uri"), endpoint);
   assert.equal(url.searchParams.get("code_challenge_method"), "S256");
   nonce = url.searchParams.get("nonce");
@@ -119,6 +130,7 @@ async function authenticate(subject, testcase = "ok") {
   const info = await res.json();
   assert.doesNotMatch(JSON.stringify(info), /secret|private-user|token/);
   assert.ok(info.id && info.key);
+  assert.equal(info.youtube, !basic);
   assert.equal(
     (
       await handle(
@@ -133,9 +145,9 @@ async function authenticate(subject, testcase = "ok") {
         post("youtube", c, info.id, { resource: "channels", query: {} }),
       )
     ).status,
-    200,
+    basic ? 403 : 200,
   );
-  assert.equal(fetches, 1);
+  assert.equal(fetches, basic ? 0 : 1);
   assert.equal((await handle(post("revoke", c, info.id))).status, 200);
   assert.ok(revoked);
   return info;
@@ -147,6 +159,10 @@ test("OAuth uses verified Google identity, state, nonce, PKCE, secure cookies an
   assert.notEqual(a.id, b.id);
   assert.notEqual(a.key, b.key);
   assert.deepEqual(await authenticate("private-user-A", "refresh"), a);
+  assert.deepEqual(await authenticate("private-user-A", "basic"), {
+    ...a,
+    youtube: false,
+  });
   for (const error of ["badState", "wrongNonce", "denied"])
     await authenticate("private-user-A", error);
 });

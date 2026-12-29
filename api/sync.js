@@ -38,7 +38,6 @@ function respond(status, body = {}) {
 // Compressed private GETs may attach a W/ transport prefix. Blob's
 // conditional writes use the original quoted entity tag from PUT.
 const storedTag = (tag) => tag?.replace(/^W\/(?=")/, "");
-const maxSize = 384 * 1024;
 export default {
   async fetch(request) {
     if (request.method !== "POST") return respond(405);
@@ -59,6 +58,7 @@ export default {
       ?.match(/^Bearer ([A-Za-z0-9_-]{43})$/)?.[1];
     if (!proof) return respond(401);
     const signed = request.headers.get("x-devtune") === "account-v1";
+    const maxSize = signed ? 1024 * 1024 : 384 * 1024;
     if (
       request.headers.get("content-type") !== "application/json" ||
       (!signed && request.headers.get("x-devtune") !== "sync-v1")

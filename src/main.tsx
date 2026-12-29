@@ -13,6 +13,7 @@ import {
   Plus,
   Keyboard,
   Settings2,
+  Database,
   Cat,
   Ellipsis,
   Shuffle,
@@ -87,6 +88,7 @@ import {
 import { playlistId } from "./account/youtubeData";
 import { Player, Queue } from "./Player";
 import { PixelPet } from "./PixelPet";
+import { BackupPanel } from "./backup/BackupPanel";
 import { FloatingPlayer } from "./FloatingPlayer";
 import { WaveOptions } from "./Waveform";
 import { FocusBar, FocusDialog } from "./FocusMode";
@@ -133,7 +135,7 @@ const shortcuts = [
 function App() {
   const catalog = useCatalog((c) => c.data);
   useEffect(() => {
-    if (account) void refreshCatalog();
+    if (account?.youtube) void refreshCatalog();
   }, []);
   const l = useLib(),
     { lists, tracks, view, likes } = l;
@@ -926,6 +928,21 @@ function App() {
                         ? "Thả tim để lưu bài hát tại đây"
                         : "Danh sách còn trống"}
                   </strong>
+                  {view === "library" && (
+                    <div className="library-welcome">
+                      <button
+                        className="primary"
+                        onClick={() => open("youtube")}
+                      >
+                        <Youtube />
+                        Mở thư viện YouTube
+                      </button>
+                      <button onClick={() => open("backup", "restore")}>
+                        <Database size={16} />
+                        Khôi phục từ SQLite
+                      </button>
+                    </div>
+                  )}
                   {list && !list.youtube && (
                     <button className="primary" onClick={() => open("pick")}>
                       Thêm từ thư viện
@@ -945,6 +962,9 @@ function App() {
         <SaveCopy close={close} navigate={navigate} list={list} />
       )}
       {modal === "pet" && <PixelPet close={close} />}
+      {modal === "backup" && (
+        <BackupPanel close={close} restore={target === "restore"} />
+      )}
       {message && (
         <div className="toast" role="status">
           {message}
@@ -987,6 +1007,9 @@ function App() {
                 ? "Tài khoản Google và YouTube"
                 : "Đăng nhập bằng Google"}
               <Youtube />
+            </button>
+            <button className="option" onClick={() => open("backup")}>
+              Sao lưu SQLite <Database />
             </button>
             <SceneSettings />
             <button

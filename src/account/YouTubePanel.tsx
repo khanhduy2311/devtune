@@ -54,10 +54,12 @@ type Draft = {
   likes?: boolean;
 };
 const messages: Record<string, string> = {
+  mismatch:
+    "Hãy chọn đúng tài khoản Google đang đăng nhập vào DevTune để liên kết YouTube.",
   failed: "Google chưa thể hoàn tất đăng nhập. Hãy thử lại.",
   state: "Yêu cầu đăng nhập đã hết hạn. Hãy thử lại từ DevTune.",
   scope:
-    "Cần quyền đọc YouTube để hiển thị playlist. Bạn có thể tiếp tục dùng bản khách.",
+    "Cần quyền đọc để hiển thị thư viện YouTube. Bạn vẫn có thể dùng playlist riêng của DevTune.",
   denied: "Bạn đã hủy đăng nhập hoặc Google chưa cấp quyền.",
   setup: "Máy chủ chưa bật đăng nhập Google.",
   revoke:
@@ -89,10 +91,10 @@ function SignIn() {
       <div className="google-intro-art">
         <Youtube size={26} />
       </div>
-      <strong>Nhạc của bạn trên YouTube</strong>
+      <strong>Thư viện riêng của bạn</strong>
       <p>
-        Mở playlist của kênh và Video đã thích. Playlist bạn tự tạo, bài thả tim
-        và giao diện DevTune được lưu riêng theo tài khoản.
+        Đồng bộ playlist, bài yêu thích và giao diện DevTune trên các thiết bị
+        của bạn.
       </p>
       {issue ? (
         <p role="alert">{issue}</p>
@@ -102,11 +104,25 @@ function SignIn() {
           playlist bằng link hoặc CSV.
         </p>
       ) : (
-        <GoogleButton disabled={!ready} />
+        <>
+          <GoogleButton disabled={!ready} />
+          <div className="yt-optional">
+            <form method="post" action="/api/google?op=youtube">
+              <button disabled={!ready} className="yt-connect" type="submit">
+                <Youtube size={18} />
+                Đăng nhập và liên kết YouTube
+              </button>
+            </form>
+            <small>
+              Tùy chọn này xin thêm quyền chỉ đọc để hiện playlist của kênh và
+              Video đã thích.
+            </small>
+          </div>
+        </>
       )}
       <small>
-        DevTune chỉ đọc YouTube. Khi tiếp tục, bạn đồng ý với điều khoản và
-        chính sách quyền riêng tư bên dưới.
+        Khi tiếp tục, bạn đồng ý với điều khoản và chính sách quyền riêng tư bên
+        dưới.
       </small>
     </div>
   );
@@ -229,7 +245,10 @@ export function YouTubePanel({
   const [address, setAddress] = useState(imports ? target : "");
   const [query, setQuery] = useState("");
   const [issue, setIssue] = useState(
-    sessionIssue || messages[signInResult || ""] || "",
+    sessionIssue ||
+      (signInResult && Object.hasOwn(messages, signInResult)
+        ? messages[signInResult]
+        : ""),
   );
   const [progress, setProgress] = useState("");
   const [draft, setDraft] = useState<Draft>();
@@ -270,7 +289,7 @@ export function YouTubePanel({
     });
   }
   useEffect(() => {
-    if (target.startsWith("open:") && account) {
+    if (target.startsWith("open:") && account?.youtube) {
       const item = data?.albums.find((a) => a.id === target.slice(5));
       if (item) openItem(item);
     }
@@ -290,7 +309,7 @@ export function YouTubePanel({
       return;
     }
     void read(async (signal) => {
-      if (account) {
+      if (account?.youtube) {
         const client = api(signal);
         const source = await client.byId(id);
         const result = await client.contents(id, (n) =>
@@ -322,7 +341,7 @@ export function YouTubePanel({
           "Không tìm thấy ID video trong CSV. Hãy chọn tệp cho từng playlist.",
         );
       const tracks = placeholders(rows);
-      const result = account
+      const result = account?.youtube
         ? await api(signal).details(tracks)
         : { tracks, skipped: 0 };
       signal.throwIfAborted();
@@ -350,7 +369,7 @@ export function YouTubePanel({
           }}
         >
           <LibraryBig size={16} />
-          {account ? "Kênh của tôi" : "Tài khoản"}
+          {account?.youtube ? "Kênh của tôi" : "Tài khoản"}
         </button>
         <button
           aria-pressed={imports}
@@ -421,7 +440,8 @@ export function YouTubePanel({
           <p>
             Chọn tệp của từng playlist đã giải nén, kể cả Xem sau nếu có.
             DevTune đọc CSV trên máy.{" "}
-            {account && "ID video được gửi đến YouTube để lấy thông tin."}{" "}
+            {account?.youtube &&
+              "ID video được gửi đến YouTube để lấy thông tin."}{" "}
             <a
               href="https://takeout.google.com/"
               target="_blank"
@@ -433,6 +453,22 @@ export function YouTubePanel({
         </div>
       ) : !account ? (
         <SignIn />
+      ) : !account.youtube ? (
+        <div className="google-intro">
+          <div className="google-intro-art">
+            <Youtube size={26} />
+          </div>
+          <strong>Đã đăng nhập DevTune</strong>
+          <p>
+            Bạn có thể dùng playlist cá nhân ngay. Để mở thêm playlist của kênh
+            và Video đã thích, hãy cho phép DevTune đọc YouTube bằng cùng tài
+            khoản Google.
+          </p>
+          <GoogleButton youtube text="Liên kết YouTube" />
+          <button className="yt-skip" onClick={close}>
+            Tiếp tục dùng DevTune
+          </button>
+        </div>
       ) : (
         <>
           <div className="yt-controls">
@@ -461,7 +497,9 @@ export function YouTubePanel({
               {error}
             </p>
           )}
-          {(error === expired || issue === expired) && <GoogleButton />}
+          {(error === expired || issue === expired) && (
+            <GoogleButton youtube text="Liên kết lại YouTube" />
+          )}
           {busy && !data && (
             <div className="yt-loading" role="status">
               <LoaderCircle className="spin" />

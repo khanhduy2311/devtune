@@ -23,7 +23,16 @@ Trên Windows, [DevTune.cmd](../DevTune.cmd) kiểm tra máy chủ đang chạy,
 | `npm run build` | Kiểm tra TypeScript rồi tạo bản web trong `dist/` |
 | `npm run preview` | Xem thử bản đã build |
 
-Để chạy bản tĩnh, phục vụ nội dung của `dist/` qua HTTP hoặc HTTPS tại thư mục gốc của tên miền. Bản tĩnh không bao gồm `/api/sync`.
+Để chạy bản tĩnh, phục vụ nội dung của `dist/` qua HTTP hoặc HTTPS tại thư mục gốc của tên miền. Bản tĩnh có thư viện khách và sao lưu SQLite. Đăng nhập Google và đồng bộ cần các hàm `/api/google` và `/api/sync`.
+
+## Đăng nhập Google
+
+1. Tạo dự án trong Google Cloud, bật YouTube Data API v3 và cấu hình Google Auth Platform. Khai báo email hỗ trợ, trang chủ, `/privacy.html`, `/terms.html` và tên miền chính thức.
+2. Tạo OAuth Client loại **Web application**. Đặt URI chuyển hướng chính xác là `https://<tên-miền>/api/google`. Đăng nhập cơ bản chỉ yêu cầu `openid`. Liên kết YouTube yêu cầu thêm `https://www.googleapis.com/auth/youtube.readonly`.
+3. Trên Vercel, cấu hình các biến máy chủ `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` và `DEVTUNE_ACCOUNT_KEY`. Tạo khóa thứ ba từ 32 byte ngẫu nhiên an toàn, mã hóa Base64URL không có dấu bằng. Giữ bí mật và sao lưu khóa này an toàn. Thay khóa sẽ làm mất liên kết với kho tài khoản đã tạo. Không thêm tiền tố `VITE_`, đưa giá trị vào Git hay lưu vào ảnh chụp. Nếu muốn giới hạn về một tên miền, đặt thêm `DEVTUNE_ORIGIN` bằng URL gốc HTTPS.
+4. Cấu hình Blob riêng tư như bên dưới rồi triển khai. Kiểm tra cả đăng nhập cơ bản lẫn kết nối YouTube. Với mục đích dùng chung, chọn **External → In production**. [Google giới hạn số người cấp quyền nhạy cảm chưa xác minh](https://support.google.com/cloud/answer/15549945?hl=en). Đây là giới hạn riêng với [hạn ngạch YouTube](https://developers.google.com/youtube/v3/determine_quota_cost) và [gói lưu trữ](https://vercel.com/docs/vercel-blob/usage-and-pricing).
+
+Hàm máy chủ kiểm tra state, nonce, PKCE và ID token. Cookie phiên HttpOnly được mã hóa, tối đa 7 ngày. Danh tính được ánh xạ thành mã thư viện và khóa riêng trên máy chủ. Không ghi token OAuth, cookie, mã ủy quyền hay khóa vào nhật ký.
 
 ## Đồng bộ trên Vercel
 
@@ -36,7 +45,21 @@ Trên Windows, [DevTune.cmd](../DevTune.cmd) kiểm tra máy chủ đang chạy,
 
 [Trình duyệt](../src/sync/crypto.ts) tạo mã ghép ngẫu nhiên. Web Crypto dùng HKDF để tạo khóa AES-GCM và thông tin xác thực riêng biệt từ mã này. Mỗi lần ghi dùng một IV ngẫu nhiên mới. Liên kết QR đặt mã sau `#pair=`. DevTune xóa phần này khỏi thanh địa chỉ khi nhận mã.
 
-[Máy chủ](../api/sync.js) nhận bản mã hóa và thông tin xác thực. Giới hạn cho mỗi thư viện là 384 KiB sau khi mã hóa và chuyển sang Base64URL. Máy chủ dùng ETag để phát hiện hai lần ghi đồng thời. [snapshot.ts](../src/sync/snapshot.ts) quy định các trường đồng bộ và cách gộp thay đổi.
+[Máy chủ](../api/sync.js) nhận bản mã hóa và thông tin xác thực. Thư viện khách ghép bằng mã dùng JSON, giới hạn 384 KiB. Tài khoản Google dùng SQLite nén gzip, giới hạn 1 MiB. Cả hai giới hạn đều tính sau khi mã hóa và chuyển sang Base64URL. Bản JSON cũ vẫn đọc được. Ứng dụng không ghi một thư viện trống lên mây khi đăng nhập lần đầu. ETag phát hiện hai lần ghi đồng thời. [snapshot.ts](../src/sync/snapshot.ts) quy định các trường đồng bộ và cách gộp thay đổi.
+
+### Bản sao SQLite
+
+[Định dạng SQLite](../src/backup/sqlite.ts) lưu bài hát, playlist, vị trí, mục yêu thích và cài đặt trong năm bảng. Có thể xem một bản sao không đặt mật khẩu bằng SQLite thông thường.
+
+```sql
+SELECT p.name, pt.position, t.title, t.url, t.duration_seconds, t.play_count
+FROM playlist_tracks AS pt
+JOIN playlists AS p ON p.id = pt.playlist_id
+JOIN tracks AS t ON t.id = pt.track_id
+ORDER BY p.rowid, pt.position;
+```
+
+Tệp `.sqlite.enc` dùng Web Crypto với [PBKDF2-SHA256 và AES-256-GCM](../src/backup/lock.ts). Mật khẩu, khóa đồng bộ và thông tin Google không có trong tệp. Worker đọc tối đa 16 MiB, kiểm tra định dạng, cấu trúc bảng, khóa ngoại và nội dung trước khi gộp.
 
 ## GitHub Actions
 

@@ -194,8 +194,9 @@ export function SyncPanel({
             lịch sử và Pixel Pet được lưu riêng trên từng máy.
           </p>
           <p>
-            Playlist YouTube được đọc từ kênh của bạn. Thay đổi trong DevTune
-            không sửa dữ liệu trên YouTube.
+            Thư viện được nén và mã hóa dưới dạng SQLite. Khi liên kết YouTube,
+            bạn có thể mở playlist của kênh. Thay đổi trong DevTune không sửa dữ
+            liệu trên YouTube.
           </p>
           {error && (
             <p role="alert" className="sync-error">

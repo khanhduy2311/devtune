@@ -25,6 +25,15 @@ export function dressPet(change: Partial<Omit<Pet, "seconds">>) {
   usePet.setState(readPet({ ...usePet.getState(), ...change }));
   savePet();
 }
+export function restorePet(pet: Pet) {
+  usePet.setState(
+    readPet({
+      ...pet,
+      seconds: Math.max(pet.seconds, usePet.getState().seconds),
+    }),
+  );
+  savePet();
+}
 
 // Only the local <audio> element earns accessories, independent of YouTube.
 export function followAudio(audio: HTMLAudioElement) {
