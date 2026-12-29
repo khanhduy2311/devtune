@@ -95,7 +95,7 @@ export function TrackTitle({ track }: { track: Track }) {
     : [track.author];
   return (
     <span className="track-title">
-      <strong>{track.title}</strong>
+      <strong title={track.title}>{track.title}</strong>
       <small>
         <span className="mobile-time">{trackTime(track)} · </span>
         {artist}

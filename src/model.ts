@@ -18,6 +18,8 @@ export type WaveStyle = (typeof waveStyles)[number];
 export type Library = {
   tracks: Record<string, Track>;
   lists: List[];
+  /** Published slug to local playlist ID. Keep the marker even after deletion. */
+  installedPlaylists?: Record<string, string>;
   likes: string[];
   history: string[];
   view: string;

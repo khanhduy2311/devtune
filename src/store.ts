@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { lookupVideo } from "./youtube";
 import demo from "./demo.json";
+import album from "./test-playlist.json";
+import { installAlbum, linkedPlaylist } from "./published";
 import {
   getIds,
   link,
@@ -40,7 +42,20 @@ function restore(): Library {
   }
   return initial;
 }
-export const useLib = create<Library>(() => restore());
+export const useLib = create<Library>(() => {
+  const stored = restore();
+  const library = installAlbum(stored, album);
+  const linked = linkedPlaylist(library, new URL(location.href));
+  const ready = linked ? { ...library, view: linked } : library;
+  if (ready !== stored) {
+    try {
+      localStorage.setItem(key, JSON.stringify(ready));
+    } catch {
+      // Storage can be disabled in a private window. Keep the album in memory.
+    }
+  }
+  return ready;
+});
 export const lib = useLib.getState,
   edit = useLib.setState;
 const l = lib(),

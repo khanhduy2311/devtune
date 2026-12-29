@@ -168,6 +168,19 @@
 .mobile-time {
   display: none;
 }
+@media (max-width: 960px) {
+  .song-link .track-title {
+    gap: 2px;
+  }
+  .song-link .track-title strong {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    line-height: 1.26;
+  }
+}
 .pending {
   animation: waiting 1s ease-in-out infinite alternate;
 }

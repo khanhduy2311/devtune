@@ -159,6 +159,15 @@ function App() {
     return () => window.removeEventListener("online", fillMissingTimes);
   }, []);
   const isPlaying = playing && source === view && ids.includes(current);
+  useEffect(() => {
+    const url = new URL(location.href);
+    const slug = Object.entries(l.installedPlaylists ?? {}).find(
+      ([, id]) => id === view,
+    )?.[0];
+    if (slug) url.searchParams.set("playlist", slug);
+    else url.searchParams.delete("playlist");
+    if (url.href !== location.href) window.history.replaceState(null, "", url);
+  }, [view, l.installedPlaylists]);
   function close() {
     show("");
   }
