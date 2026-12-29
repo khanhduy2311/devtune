@@ -1,76 +1,79 @@
-# DevTune
+<h1 align="center">
+  <a href="https://devtune-six.vercel.app/">
+    <img src="docs/devtune.png" width="100%" alt="DevTune">
+  </a>
+</h1>
 
-Trình phát cá nhân viết bằng React, TypeScript và Vite. Giao diện tiếng Việt, font JetBrains Mono và Inter tích hợp sẵn.
+<p align="center">
+  Tạo playlist từ link YouTube và nhạc trên máy. Đặt số lượt phát riêng cho từng bài.
+</p>
 
-[Mở DevTune](https://devtune-six.vercel.app/) · [Album test](https://devtune-six.vercel.app/?playlist=test) · [Máy tính](docs/desktop.png) · [Điện thoại](docs/mobile.png)
+<p align="center">
+  <a href="https://devtune-six.vercel.app/"><strong>Mở DevTune</strong></a> ·
+  <a href="https://devtune-six.vercel.app/?playlist=test" title="9 bài YouTube, tổng cộng 40:09">Nghe thử</a> ·
+  <a href="#chạy-trên-máy">Chạy trên máy</a>
+</p>
 
-Album **test** gồm 9 liên kết YouTube với tổng thời lượng **40:09**. Khi mở liên kết album, bạn có thể xem danh sách trước khi nhấn phát. Bản đăng công khai chỉ chứa thông tin bài hát và mã video trong `src/test-playlist.json`. Ứng dụng thêm album một lần vào thư viện trình duyệt. Sau đó, bạn có thể sắp xếp, đổi tên hoặc xóa như các playlist khác. Mặc định, các chỉnh sửa cá nhân ở lại trên trình duyệt đang dùng. Bạn có thể bật đồng bộ riêng cho các thiết bị của mình.
+<p align="center">
+  <picture>
+    <source media="(max-width: 540px)" srcset="docs/mobile.png">
+    <img src="docs/desktop.png" width="100%" alt="Midnight Code đang phát 2 AM Debug Loop ở lượt đầu trong ba lượt. Tổng thời lượng tính cả lặp là 25:03.">
+  </picture>
+</p>
 
-## Tự động triển khai
+*Midnight Code* dài 21:07. Bấm vào `1×` cạnh *2 AM Debug Loop* rồi nhập `3`. Tổng thời lượng tăng lên **25:03**. Hết lượt thứ ba, DevTune tự chuyển sang *Last Train Home*.
 
-Mỗi lần đẩy mã lên `main`, [GitHub Actions](https://github.com/khanhduy2311/devtune/actions/workflows/deploy.yml) chạy kiểm thử và build. Khi cả hai bước thành công, Vercel nhận mã nguồn và triển khai lên [DevTune](https://devtune-six.vercel.app/). Các nhánh khác và pull request không cập nhật trang đang hoạt động.
+Chọn **Tạo playlist** rồi dán các link YouTube, mỗi link một dòng. Bấm biểu tượng tệp nhạc cạnh ô nhập để thêm bài từ máy. Muốn đổi thứ tự, dùng hai mũi tên ngay trên từng hàng.
 
-Quy trình dùng [OIDC của Vercel CLI](https://vercel.com/docs/cli/oidc) với quyền triển khai giới hạn ở dự án DevTune. Chỉ bước triển khai được cấp quyền xin token ngắn hạn. GitHub lưu ba biến cấu hình `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` và `VERCEL_OIDC_POLICY_ID`. Khóa truy cập Blob vẫn ở Vercel. Nếu đổi tên repo, nhánh hoặc tệp workflow, hãy cập nhật các điều kiện tương ứng trong chính sách OIDC.
+## Xếp nhạc cho 25 phút
 
-## Mở trên Windows
+Trong *Midnight Code*, mở Music Terminal bằng <kbd>Ctrl</kbd> + <kbd>K</kbd> (trên Mac dùng <kbd>⌘</kbd> + <kbd>K</kbd>). Gõ lệnh rồi nhấn <kbd>Enter</kbd>.
 
-Nhấp đúp **DevTune.cmd** và giữ cửa sổ máy chủ mở khi nghe. Nếu máy chủ đã chạy, tệp này sẽ mở lại [DevTune](http://127.0.0.1:5217/). Sử dụng cùng trình duyệt và cùng địa chỉ để giữ nguyên dữ liệu.
+```text
+focus 25m --end "Cursor After Midnight"
+```
 
-Khi cài trên máy khác, dùng Node.js 22.19 trở lên. Chạy `npm ci` rồi `npm run dev -- --host 127.0.0.1`. Chạy `npm test` để kiểm tra logic và `npm run build` để tạo trang tĩnh trong thư mục dist. Phục vụ thư mục đó qua HTTP hoặc HTTPS ở thư mục gốc của tên miền. Tính năng đồng bộ dùng thêm hàm máy chủ trong `api/sync.js`.
+Focus chọn 6 trong 8 bài mẫu, xếp thành 9 lượt vừa tròn **25:00** và dành *Cursor After Midnight* cho lượt cuối. Nếu bạn bỏ qua một bài, Focus tính lại thời gian và xếp lại hàng đợi. Playlist gốc vẫn giữ số lượt bạn đã đặt.
 
-## Nghe nhạc
+<p align="center">
+  <img src="docs/terminal.png" width="32%" alt="Music Terminal gợi ý ba kiểu sóng âm khi gõ wave">
+  <img src="docs/focus.png" width="32%" alt="Focus Mode xếp sáu bài vừa đủ 25 phút, với Cursor After Midnight ở cuối">
+  <img src="docs/room.png" width="32%" alt="Phòng nghe toàn màn hình với nền thành phố lúc hoàng hôn và sóng âm dạng dải">
+</p>
 
-- Chọn **Tạo playlist**, nhập tên, chọn ảnh bìa. Dán các đường dẫn video vào ô YouTube, mỗi link cách nhau bằng dấu cách, dấu phẩy hoặc xuống dòng. Nếu toàn bộ liên kết đều hợp lệ, ứng dụng thêm ngay khi dán. Khi nhập thủ công, nhấn Enter hoặc nút cộng. Nhóm bài mới nằm ở đầu danh sách theo thứ tự đầu vào.
-- Hỗ trợ URL video YouTube thông thường, youtu.be, YouTube Music, Shorts, live và embed. Link có cả mã video và mã playlist chỉ thêm video đó. Link chỉ có mã playlist chưa được hỗ trợ.
-- Chọn bài hoặc **Phát tất cả**. Dùng nút cộng, trừ hoặc nhấn vào số để chọn từ 1 đến 99 lượt. Giá trị áp dụng cho cùng bài hát ở mọi playlist. Chọn 3 để phát tổng cộng 3 lần, bao gồm lần đầu. DevTune tự chuyển bài và mặc định quay lại bài đầu khi hết playlist. Nút lặp dưới thanh phát điều khiển cả hàng đợi và ghi nhớ lựa chọn trên thiết bị. Phát trực tiếp cần kết thúc thì mới chuyển lượt.
-- Nhấn **↑** hoặc **↓** ngay trên từng hàng để di chuyển bài. Menu ba chấm cho phép đổi tên, thêm vào playlist khác hoặc gỡ bài. Xóa khỏi thư viện sẽ xóa bài ở tất cả playlist.
-- Chọn **Thêm tệp nhạc từ máy** bên cạnh ô YouTube để nghe tệp âm thanh cá nhân. Các tệp được lưu trong IndexedDB của trình duyệt và không tải lên máy chủ. Khi xóa dữ liệu trang, bạn sẽ mất các thay đổi cá nhân và bản nhạc lưu trong trình duyệt. Tệp gốc trên máy vẫn còn nguyên.
-- Nhấn **Ctrl K** để tìm, **Space** để phát hoặc tạm dừng, **M** để bật hoặc tắt tiếng và **W** để đổi giữa cột sóng, dải sóng và pixel. Phím trái và phải tua 5 giây, giữ Shift để chuyển bài. Mục **Tùy chỉnh** cho phép thay màu, ảnh đại diện, tên, kiểu chữ và hiệu ứng chuyển động.
-
-### Nghe liên tục khi lập trình
-
-- Nhấn **Phát tất cả** hoặc chọn một bài. Khi nhạc đã bắt đầu, bạn có thể chuyển sang tab khác và để DevTune mở. Cửa sổ nổi chỉ xuất hiện khi bạn chủ động nhấn **Nổi** trên trình duyệt có hỗ trợ.
-- DevTune gửi các bài YouTube liền nhau cùng số lượt của từng bài vào [danh sách phát của YouTube](https://developers.google.com/youtube/iframe_api_reference#loadPlaylist). Trình phát tự chuyển bài, kể cả khi lặp lại từ đầu danh sách. Tắt **Lặp cả danh sách** ở thanh phát nếu bạn muốn dừng ở bài cuối.
-- Tệp cá nhân và nhạc mẫu dùng trình phát âm thanh riêng. Khi chuyển từ tệp sang YouTube hoặc khởi động lại sau lỗi, [trình phát cần hiển thị](https://developers.google.com/youtube/terms/required-minimum-functionality#autoplay-and-scripted-playbacks) để bắt đầu phát video. Trình duyệt hoặc hệ điều hành có thể tạm dừng tab khi khóa màn hình hay tiết kiệm pin.
-
-### Focus Mode, Terminal và hình nền
-
-**Focus** xếp các bài trọn vẹn cho phiên 1–180 phút. Chọn nhanh 15, 25, 45 hoặc 50 phút, ấn định bài kết và cho phép tối đa hai lượt mỗi bài nếu muốn. DevTune tìm tổng gần nhất không vượt thời gian đã chọn, ưu tiên ít lặp hơn nếu bằng nhau. Nút tiếp theo xếp lại các bài chưa nghe theo thời gian còn lại. Lượt phát của phiên độc lập với playlist. Khi hết phiên, nhạc dừng. Thời gian dựa trên độ dài bài, chưa tính quảng cáo, mất mạng hoặc tạm dừng.
-
-Nhấn **Ctrl K** hoặc **⌘ K** để mở Music Terminal. **↑ ↓** di chuyển, **Tab** điền gợi ý, **Enter** chạy. Nhấn dấu nhắc ở ô tìm kiếm khi dùng điện thoại. Lịch sử tối đa 12 lệnh nằm trên máy và có thể xóa bằng biểu tượng thùng rác.
-
-| Lệnh mẫu | Tác dụng |
+| Lệnh | Kết quả |
 | --- | --- |
-| `play An Thần` | Tìm và phát theo tên bài hoặc playlist, có hỗ trợ gõ không dấu |
-| `repeat 5` | Phát bài hiện tại tổng cộng 5 lượt |
-| `shuffle test` | Phát trộn playlist test |
-| `focus 25m --end "Vết Mưa"` | Tạo phiên trên playlist đang mở và chốt bài cuối |
-| `focus 50m --no-repeat` | Mỗi bài tối đa một lượt |
-| `sleep 30m` hoặc `sleep off` | Hẹn giờ hoặc hủy tự dừng |
-| `theme cyberpunk`, `wallpaper rain`, `wave pixel` | Đổi màu, cảnh nền hoặc sóng âm |
-| `volume 65`, `prev`, `next`, `pause` | Điều khiển trình phát |
-| `room`, `sync`, `help` | Mở toàn màn hình, đồng bộ, tra cứu lệnh |
+| `play sunset` | Phát *Sunset Offbeat* trong danh sách mẫu |
+| `repeat 3` | Phát 3 lượt, tính cả lượt đang nghe |
+| `wave ribbon` | Đổi sang sóng âm dạng dải |
+| `room` | Mở phòng nghe toàn màn hình (phím <kbd>F</kbd>) |
+| `sleep 30m` | Tạm dừng sau 30 phút, kể cả giữa bài |
 
-**F** chuyển sang phòng nghe toàn màn hình. Trong **Tùy chỉnh**, chọn cảnh thành phố neon, mưa đêm, bầu trời theo giờ địa phương hoặc ảnh tĩnh. Tắt chuyển động để giữ hình nền và đồ thị yên.
+[Hướng dẫn](docs/guide.md) · [Phím tắt](docs/guide.md#phím-tắt) · [Khi chuyển tab](docs/guide.md#khi-chuyển-tab)
 
-### Đồng bộ hai thiết bị
+## Thư viện của bạn
 
-1. Chọn **Đồng bộ thiết bị → Bật đồng bộ trên máy này** ở máy có thư viện bạn muốn dùng.
-2. Nhấn **Hiện mã ghép và QR**. Quét bằng camera máy thứ hai hoặc dán mã vào **Đồng bộ thiết bị** trên máy đó. Chọn **Ghép và gộp thư viện**. Chỉ ghép với mã của chính bạn.
-3. Các lần chỉnh sửa tiếp theo được tự động gửi sau khoảng hai giây. DevTune kiểm tra khi mở trang, trở lại tab, khi có mạng và định kỳ khi tab đang hiện. Nhấn **Đồng bộ ngay** để lấy thay đổi ngay trên máy thứ hai.
+Mặc định, DevTune lưu thư viện trong trình duyệt. Bạn có thể [ghép điện thoại với máy tính](docs/guide.md#đồng-bộ-thiết-bị) bằng mã QR để đồng bộ playlist, lượt phát và giao diện. Tệp nhạc trên máy không được tải lên máy chủ.
 
-Ứng dụng đồng bộ tên, ảnh đại diện, giao diện, thông tin bài YouTube và bài mẫu, playlist, thứ tự, lượt lặp và mục yêu thích. File trên máy, lịch sử nghe và lệnh, mức âm lượng, nút lặp playlist, vị trí nghe, hẹn giờ và phiên Focus ở lại trên từng thiết bị. Khi cùng sửa, DevTune đối chiếu hai phiên bản với lần đồng bộ gần nhất để gộp các thay đổi độc lập. Hai thay đổi cùng một trường có thể ghi đè nhau.
+## Chạy trên máy
 
-Mã ghép được tạo ngẫu nhiên và lưu trong trình duyệt. **Ai có mã đều có thể đọc, sửa hoặc xóa bản đồng bộ**. Khi mất mã và không còn thiết bị ghép, máy chủ không thể khôi phục mã. Không gửi mã hoặc ảnh QR cho người khác. **Ngắt kết nối** quên mã trên máy hiện tại. **Xóa bản trên mây** cần xác nhận và giữ bản cục bộ trên từng máy.
+DevTune dùng React, TypeScript và Vite. Để chạy dự án, bạn cần Node.js 22.19 trở lên và npm.
 
-Máy chủ lưu dữ liệu đã mã hóa trong [Vercel Blob riêng tư](https://vercel.com/docs/vercel-blob/using-blob-sdk). Web Crypto dùng HKDF để tách khóa AES-GCM khỏi thông tin xác thực. Mỗi lần ghi dùng IV ngẫu nhiên mới. Mã ghép nằm sau dấu thăng trong URL QR và được xóa khỏi thanh địa chỉ khi mở. Máy chủ nhận dữ liệu mã hóa tối đa 384 KiB mỗi thư viện và dùng ETag để phát hiện ghi đồng thời.
+```sh
+git clone https://github.com/khanhduy2311/devtune.git
+cd devtune
+npm ci
+npm run dev -- --host 127.0.0.1
+```
 
-Để tự triển khai, liên kết một Blob Store riêng tư và cấp `BLOB_READ_WRITE_TOKEN` cho Vercel Function. Không thêm tiền tố `VITE_` vào biến này. Máy chủ Vite tại cổng 5217 chuyển tiếp yêu cầu đồng bộ đến bản Vercel của dự án. Nếu tạo bản riêng, thay đích trong `vite.config.ts` và URL ghép mặc định trong `src/sync/SyncPanel.tsx`.
+Mở [127.0.0.1:5217](http://127.0.0.1:5217/). Trên Windows, bạn cũng có thể nhấp đúp [DevTune.cmd](DevTune.cmd) trong thư mục dự án.
 
-## Âm thanh và hình ảnh
+`npm test` chạy bộ kiểm thử. `npm run build` kiểm tra TypeScript và tạo bản web trong `dist/`. Xem [hướng dẫn triển khai](docs/deployment.md) để cấu hình đồng bộ và GitHub Actions.
 
-Trình phát sử dụng [YouTube IFrame Player API](https://developers.google.com/youtube/iframe_api_reference). Video chạy ngay trong khung cạnh bìa playlist hoặc bên dưới bìa trên màn hình nhỏ. YouTube cần kết nối Internet. Một số video giới hạn quyền phát nhúng, khu vực hoặc tài khoản. Trình duyệt có thể yêu cầu nhấn trực tiếp trong khung video. Khi thêm link, ứng dụng lấy tiêu đề qua oEmbed và đọc thời lượng từ trình phát trước khi phát. Tiêu đề playlist hiển thị tổng một lượt và tổng gồm các lượt lặp nếu khác nhau. Video trực tiếp và bài chưa có dữ liệu được đánh dấu riêng. Nhấn vào số bài chưa rõ thời lượng để thử lại. Sóng âm của YouTube là hoạt ảnh minh họa, phần đã phát và thao tác tua dựa trên thời gian thực của video.
+[![Trạng thái triển khai DevTune trên nhánh main](https://github.com/khanhduy2311/devtune/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/khanhduy2311/devtune/actions/workflows/deploy.yml)
 
-Tám tệp MP3 mẫu lấy từ [Open Lo-Fi của btahir](https://github.com/btahir/open-lofi) theo [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Danh mục và biên độ RMS theo từng đoạn lưu trong `src/demo.json`. Hiệu ứng cho nhạc mẫu và nhạc từ máy dùng Web Audio để phản hồi theo tín hiệu âm thanh lúc phát. Tùy chọn giảm chuyển động của hệ thống được tôn trọng.
+## Nguồn nhạc và hình ảnh
 
-Ảnh bìa được tạo bằng ImageGen tích hợp. Xem [prompt và đường dẫn tài sản](docs/artwork.md).
+Tám bản nhạc mẫu lấy từ [Open Lo-Fi của btahir](https://github.com/btahir/open-lofi) theo [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Video YouTube chạy qua [IFrame Player API](https://developers.google.com/youtube/iframe_api_reference).
+
+[Cảnh thành phố và chú mèo](src/city.ts) được vẽ bằng Canvas. [Ảnh bìa tĩnh](docs/artwork.md) được tạo bằng ImageGen.
