@@ -1,0 +1,1074 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  Library,
+  Heart,
+  History,
+  Search,
+  Plus,
+  Keyboard,
+  Settings2,
+  Ellipsis,
+  Shuffle,
+  Play,
+  Pause,
+  Clock3,
+  Music2,
+  Minus,
+  ChevronDown,
+  Palette,
+  PanelLeft,
+  ListMusic,
+  ArrowDownWideNarrow,
+  X,
+  Check,
+  Trash2,
+  Pencil,
+  ArrowUp,
+  ArrowDown,
+  Copy,
+  ExternalLink,
+  AudioLines,
+  ListPlus,
+  Clipboard,
+  Repeat2,
+  Terminal,
+} from "lucide-react";
+import "@fontsource-variable/jetbrains-mono";
+import "@fontsource-variable/inter";
+import {
+  useLib,
+  usePlayer,
+  edit,
+  lib,
+  patch,
+  state,
+  toast,
+  addLinks,
+  updateTrack,
+  like,
+} from "./store";
+import { clock, link, getIds, norm, type Track } from "./model";
+import { start, toggle, unload } from "./playback";
+import {
+  Cover,
+  TrackTitle,
+  Modal,
+  Favorite,
+  Equalizer,
+  styleVar,
+  themes,
+} from "./ui";
+import { Player, Queue } from "./Player";
+import "./style.css";
+import "./responsive.css";
+const nav = [
+  ["library", "Thư viện", Library],
+  ["likes", "Yêu thích", Heart],
+  ["history", "Gần đây", History],
+] as const;
+const sortNames = [
+  "Thứ tự playlist",
+  "Tên bài hát",
+  "Thời lượng",
+  "Số lần phát",
+];
+const shortcuts = [
+  ["Tìm kiếm", "Ctrl K"],
+  ["Phát / Tạm dừng", "Space"],
+  ["Tua 5 giây", "← →"],
+  ["Bài trước / tiếp theo", "Shift ← →"],
+  ["Âm lượng", "↑ ↓"],
+  ["Bật / tắt tiếng", "M"],
+  ["Đóng cửa sổ", "Esc"],
+];
+function App() {
+  const l = useLib(),
+    { lists, tracks, view, likes } = l;
+  const token = usePlayer((p) => p.token),
+    current = usePlayer((p) => p.current),
+    playing = usePlayer((p) => p.playing),
+    message = usePlayer((p) => p.message),
+    source = usePlayer((p) => p.source);
+  const [text, setText] = useState(""),
+    [query, setQuery] = useState(""),
+    [modal, show] = useState(""),
+    [target, setTarget] = useState(""),
+    [drawer, setDrawer] = useState(false),
+    [sort, setSort] = useState(0);
+  const search = useRef<HTMLInputElement>(null),
+    scroll = useRef<HTMLElement>(null);
+  const [compact, setCompact] = useState(
+    () => window.matchMedia("(max-width:700px)").matches,
+  );
+  useEffect(() => {
+    const size = window.matchMedia("(max-width:700px)");
+    const update = () => setCompact(size.matches);
+    size.addEventListener("change", update);
+    return () => size.removeEventListener("change", update);
+  }, []);
+  const list = lists.find((p) => p.id === view),
+    title = list?.name || nav.find((n) => n[0] === view)?.[1] || "Thư viện";
+  const selected = tracks[target];
+  const ids = [...getIds(l, view)];
+  if (sort)
+    ids.sort((a, b) =>
+      sort === 1
+        ? tracks[a].title.localeCompare(tracks[b].title, "vi")
+        : sort === 2
+          ? tracks[b].duration - tracks[a].duration
+          : tracks[b].plays - tracks[a].plays,
+    );
+  const seconds = ids.reduce((s, id) => s + tracks[id].duration, 0);
+  const isPlaying = playing && source === view && ids.includes(current);
+  function close() {
+    show("");
+  }
+  function navigate(id: string) {
+    edit({ view: id });
+    setDrawer(false);
+    setSort(0);
+    setText("");
+    setQuery("");
+    close();
+    scroll.current?.scrollTo(0, 0);
+  }
+  function open(key: string, id = "") {
+    setDrawer(false);
+    setTarget(id);
+    show(key);
+  }
+  function play(id: string) {
+    if (id === current && source === view) toggle();
+    else start(view, id, state().random, ids);
+  }
+  function enter(value: string) {
+    if (addLinks(value, view)) {
+      setText("");
+      setSort(0);
+      scroll.current?.scrollTo(0, 0);
+    }
+  }
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        close();
+        setDrawer(false);
+        setTimeout(() => search.current?.focus());
+      }
+      if (e.key === "Escape") {
+        setQuery("");
+        setDrawer(false);
+        search.current?.blur();
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+  useEffect(() => {
+    document.title =
+      playing && tracks[current]
+        ? tracks[current].title + " · DevTune"
+        : "DevTune — " + title;
+  }, [playing, current, tracks, title]);
+  function move(delta: number) {
+    if (!list) return;
+    const newIds = ids.slice(),
+      i = ids.indexOf(target);
+    newIds.splice(i, 1);
+    newIds.splice(i + delta, 0, target);
+    edit({
+      lists: lists.map((p) => (p.id === view ? { ...p, ids: newIds } : p)),
+    });
+    setSort(0);
+    close();
+  }
+  function remove() {
+    const without = (a: string[]) => a.filter((id) => id !== target);
+    if (view === "likes") like(target);
+    else if (view === "history") edit({ history: without(l.history) });
+    else if (list)
+      edit({
+        lists: lists.map((p) =>
+          p.id === view ? { ...p, ids: without(p.ids) } : p,
+        ),
+      });
+    else {
+      const remaining = { ...tracks };
+      delete remaining[target];
+      const queue = without(state().queue);
+      if (current === target) {
+        unload();
+        patch({ current: queue[0] || "", token: 0 });
+      }
+      patch({ queue });
+      edit({
+        tracks: remaining,
+        history: without(l.history),
+        likes: without(likes),
+        lists: lists.map((p) => ({ ...p, ids: without(p.ids) })),
+      });
+    }
+    if (source === view) patch({ queue: without(state().queue) });
+    close();
+    toast("Đã xóa khỏi " + title);
+  }
+  const found = Object.values(tracks).filter((t) =>
+    norm(t.title + " " + t.author).includes(norm(query.trim())),
+  );
+  const foundLists = lists.filter((p) =>
+    norm(p.name).includes(norm(query.trim())),
+  );
+  const result = (t: Track) => (
+    <button
+      className="result"
+      key={t.id}
+      onClick={() => {
+        setQuery("");
+        start("library", t.id);
+      }}
+    >
+      <Cover track={t} />
+      <TrackTitle track={t} />
+      <Play size={15} />
+    </button>
+  );
+  const modalBox = (name: string, body: ReactNode) => (
+    <Modal title={name} close={close}>
+      {body}
+    </Modal>
+  );
+  return (
+    <div
+      className={
+        "app " +
+        (l.mono ? "mono " : "") +
+        (l.animated ? "motion " : "") +
+        (playing ? "playing " : "") +
+        (drawer ? "drawer " : "") +
+        (tracks[current]?.video && token ? "with-video" : "")
+      }
+      style={styleVar("accent", themes[l.theme])}
+    >
+      <div className="scrim" onClick={() => setDrawer(false)} />
+      <aside className="sidebar">
+        <button
+          className="brand"
+          onClick={() => navigate(lists[0]?.id || "library")}
+        >
+          <img src="/logo.svg" alt="" />
+          Dev<span>Tune</span>
+        </button>
+        <nav>
+          {nav.map(([key, name, Icon]) => (
+            <button
+              className={view === key ? "selected" : ""}
+              key={key}
+              onClick={() => navigate(key)}
+            >
+              <Icon />
+              {name}
+            </button>
+          ))}
+          <button onClick={() => open("queue")}>
+            <ListMusic />
+            Hàng đợi
+          </button>
+        </nav>
+        <div className="side-heading">
+          Playlist của tôi
+          <button
+            title="Tạo playlist"
+            aria-label="Tạo playlist"
+            className="icon"
+            onClick={() => open("create")}
+          >
+            <Plus size={19} />
+          </button>
+        </div>
+        <div className="lists">
+          {lists.map((p) => (
+            <button
+              key={p.id}
+              className={view === p.id ? "selected" : ""}
+              onClick={() => navigate(p.id)}
+            >
+              <Cover n={p.cover} />
+              <span>{p.name}</span>
+              {source === p.id && current && <Equalizer />}
+            </button>
+          ))}
+          <button className="new" onClick={() => open("create")}>
+            <span>
+              <Plus size={17} />
+            </span>
+            Tạo playlist
+          </button>
+        </div>
+        <div className="side-end">
+          <button onClick={() => open("keys")}>
+            <Keyboard />
+            Phím tắt
+          </button>
+          <button onClick={() => open("settings")}>
+            <Settings2 />
+            Cài đặt
+          </button>
+        </div>
+      </aside>
+      <main>
+        <header className="top">
+          <button
+            className="icon hamburger"
+            aria-label="Mở thanh bên"
+            onClick={() => setDrawer(true)}
+          >
+            <PanelLeft />
+          </button>
+          <div
+            className="search"
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget)) setQuery("");
+            }}
+          >
+            <Search size={18} />
+            <input
+              ref={search}
+              placeholder="Tìm bài hát, playlist..."
+              aria-label="Tìm kiếm"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && query.trim()) {
+                  if (found[0]) start("library", found[0].id);
+                  else if (foundLists[0]) navigate(foundLists[0].id);
+                  setQuery("");
+                  search.current?.blur();
+                }
+              }}
+            />
+            {query ? (
+              <button
+                className="icon"
+                aria-label="Xóa tìm kiếm"
+                onClick={() => setQuery("")}
+              >
+                <X size={16} />
+              </button>
+            ) : (
+              <kbd onClick={() => search.current?.focus()}>Ctrl K</kbd>
+            )}
+            {query.trim() && (
+              <div className="results" onMouseDown={(e) => e.preventDefault()}>
+                {foundLists.map((p) => (
+                  <button
+                    className="result"
+                    key={p.id}
+                    onClick={() => navigate(p.id)}
+                  >
+                    <Cover n={p.cover} />
+                    {p.name}
+                    <small>Playlist</small>
+                  </button>
+                ))}
+                {found.map(result)}
+                {!found.length && !foundLists.length && (
+                  <p>Không tìm thấy kết quả.</p>
+                )}
+              </div>
+            )}
+          </div>
+          <button className="customize" onClick={() => open("settings")}>
+            <Palette size={18} />
+            Tùy chỉnh
+          </button>
+          <button
+            className="profile"
+            aria-label="Hồ sơ của bạn"
+            onClick={() => open("profile")}
+          >
+            <Cover n={l.avatar} />
+            <span>{l.username}</span>
+            <ChevronDown size={15} />
+          </button>
+        </header>
+        <article ref={scroll}>
+          <div className="content">
+            <section className={"hero scene" + (list?.cover ?? 0)}>
+              <div className="eyebrow">
+                <Terminal size={17} strokeWidth={2.5} />
+                {list ? "Playlist" : "Bộ sưu tập"}
+              </div>
+              <h1 title={title} className={title.length > 16 ? "long" : ""}>
+                {title}
+                <span>_</span>
+              </h1>
+              <div className="stats">
+                <Music2 size={15} />
+                {ids.length} bài hát
+                {!!seconds && (
+                  <>
+                    <i />
+                    <Clock3 size={14} />
+                    {ids.every((id) => tracks[id].duration) ? "" : "≥ "}
+                    {Math.max(1, Math.round(seconds / 60))} phút
+                  </>
+                )}
+              </div>
+              <div className="hero-actions">
+                <button
+                  className="primary"
+                  disabled={!ids.length}
+                  onClick={() =>
+                    isPlaying ? toggle() : start(view, undefined, false, ids)
+                  }
+                >
+                  {isPlaying ? (
+                    <Pause size={16} fill="currentColor" />
+                  ) : (
+                    <Play size={16} fill="currentColor" />
+                  )}
+                  {isPlaying ? "Tạm dừng" : "Phát tất cả"}
+                </button>
+                <button
+                  className="circle"
+                  title="Phát trộn playlist"
+                  disabled={!ids.length}
+                  onClick={() => start(view, undefined, true, ids)}
+                >
+                  <Shuffle size={18} />
+                </button>
+                <button
+                  className="circle"
+                  title="Tùy chọn playlist"
+                  onClick={() => open("playlist")}
+                >
+                  <Ellipsis />
+                </button>
+              </div>
+            </section>
+            {(list || view === "library") && (
+              <form
+                className="add"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  enter(text);
+                }}
+              >
+                <div className="link-field">
+                  <svg viewBox="0 0 24 18" width="22" aria-label="YouTube">
+                    <rect
+                      x="0"
+                      y="1"
+                      width="24"
+                      height="16"
+                      rx="5"
+                      fill="#ff424e"
+                    />
+                    <path d="M10 5.5L16 9 10 12.5Z" fill="white" />
+                  </svg>
+                  <input
+                    type="text"
+                    aria-label="Link YouTube"
+                    placeholder={
+                      compact
+                        ? "Dán link YouTube..."
+                        : "Dán một hoặc nhiều link YouTube vào đây..."
+                    }
+                    value={text}
+                    onChange={(e) => setText(e.target.value)}
+                    onPaste={(e) => {
+                      e.preventDefault();
+                      const v = e.clipboardData
+                        .getData("text")
+                        .replace(/\s+/g, " ");
+                      const field = e.currentTarget;
+                      const before = text.slice(0, field.selectionStart ?? 0);
+                      const after = text.slice(
+                        field.selectionEnd ?? text.length,
+                      );
+                      setText([before, v, after].filter(Boolean).join(" "));
+                    }}
+                  />
+                  {text ? (
+                    <button
+                      className="icon"
+                      type="button"
+                      aria-label="Xóa link"
+                      onClick={() => setText("")}
+                    >
+                      <X size={17} />
+                    </button>
+                  ) : (
+                    <button
+                      className="icon paste"
+                      title="Dán từ bộ nhớ tạm"
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          setText(
+                            (await navigator.clipboard.readText()).replace(
+                              /\s+/g,
+                              " ",
+                            ),
+                          );
+                        } catch {
+                          toast("Dùng Ctrl + V để dán link vào ô nhập.");
+                        }
+                      }}
+                    >
+                      <Clipboard size={17} />
+                    </button>
+                  )}
+                </div>
+                <button className="add-btn" aria-label="Thêm bài">
+                  <Plus size={18} />
+                  <span>Thêm bài</span>
+                </button>
+              </form>
+            )}
+            <section className="table">
+              <header className="row labels">
+                <span>#</span>
+                <span>Bài hát</span>
+                <span className="duration">Thời lượng</span>
+                <span className="count-label">Số lần phát</span>
+                <span className="spacer" />
+                <button
+                  className={"icon " + (sort ? "active" : "")}
+                  title="Sắp xếp"
+                  onClick={() => open("sort")}
+                >
+                  <ArrowDownWideNarrow size={18} />
+                </button>
+              </header>
+              {ids.map((id, index) => {
+                const t = tracks[id],
+                  active = id === current;
+                return (
+                  <div
+                    className={"row song " + (active ? "current" : "")}
+                    key={id}
+                  >
+                    <button
+                      className="song-link"
+                      onClick={() => play(id)}
+                      aria-label={
+                        (active && playing ? "Tạm dừng " : "Phát ") + t.title
+                      }
+                    >
+                      <span className="index">
+                        {active ? <Equalizer /> : index + 1}
+                      </span>
+                      <span className="hover-play">
+                        {active && playing ? (
+                          <Pause fill="currentColor" size={16} />
+                        ) : (
+                          <Play fill="currentColor" size={16} />
+                        )}
+                      </span>
+                      <Cover track={t} />
+                      <TrackTitle track={t} />
+                    </button>
+                    <span className="duration">
+                      {t.duration ? clock(t.duration) : "--:--"}
+                    </span>
+                    <div
+                      className="stepper"
+                      title="Tổng số lượt phát trước khi chuyển bài"
+                    >
+                      <button
+                        aria-label={"Giảm số lần phát " + t.title}
+                        disabled={t.plays <= 1}
+                        onClick={() => updateTrack(id, { plays: t.plays - 1 })}
+                      >
+                        <Minus size={14} />
+                      </button>
+                      <button
+                        className="amount"
+                        aria-label={"Đặt số lần phát " + t.title}
+                        onClick={() => open("plays", id)}
+                      >
+                        {t.plays}
+                        <span>×</span>
+                      </button>
+                      <button
+                        aria-label={"Tăng số lần phát " + t.title}
+                        disabled={t.plays >= 99}
+                        onClick={() => updateTrack(id, { plays: t.plays + 1 })}
+                      >
+                        <Plus size={14} />
+                      </button>
+                    </div>
+                    <Favorite id={id} />
+                    <button
+                      className="icon more"
+                      title={"Tùy chọn " + t.title}
+                      onClick={() => open("song", id)}
+                    >
+                      <Ellipsis size={19} />
+                    </button>
+                  </div>
+                );
+              })}
+              {!ids.length && (
+                <div className="empty">
+                  <AudioLines size={32} />
+                  <strong>
+                    {view === "history"
+                      ? "Chưa có lịch sử nghe"
+                      : view === "likes"
+                        ? "Thả tim để lưu bài hát tại đây"
+                        : "Danh sách còn trống"}
+                  </strong>
+                  {list && (
+                    <button className="primary" onClick={() => open("pick")}>
+                      Thêm từ thư viện
+                    </button>
+                  )}
+                </div>
+              )}
+            </section>
+          </div>
+        </article>
+      </main>
+      <Player queue={() => open("queue")} />
+      {message && (
+        <div className="toast" role="status">
+          {message}
+        </div>
+      )}
+      {modal === "queue" && modalBox("Hàng đợi", <Queue close={close} />)}
+      {modal === "keys" &&
+        modalBox(
+          "Phím tắt",
+          shortcuts.map(([name, key]) => (
+            <div key={key} className="option">
+              {name}
+              <kbd>{key}</kbd>
+            </div>
+          )),
+        )}
+      {modal === "settings" &&
+        modalBox(
+          "Tùy chỉnh",
+          <>
+            <h3>Màu chủ đạo</h3>
+            <div className="colors">
+              {themes.map((color, i) => (
+                <button
+                  className="circle"
+                  style={{ background: color }}
+                  key={color}
+                  aria-label={
+                    ["Tím", "Xanh bạc hà", "Hồng", "Xanh biển", "Cam"][i]
+                  }
+                  onClick={() => edit({ theme: i })}
+                >
+                  {i === l.theme && <Check />}
+                </button>
+              ))}
+            </div>
+            <label className="option">
+              Phông chữ lập trình
+              <input
+                type="checkbox"
+                checked={l.mono}
+                onChange={() => edit({ mono: !l.mono })}
+              />
+            </label>
+            <label className="option">
+              Chuyển động sóng âm
+              <input
+                type="checkbox"
+                checked={l.animated}
+                onChange={() => edit({ animated: !l.animated })}
+              />
+            </label>
+            <button className="option" onClick={() => open("profile")}>
+              Tên và ảnh đại diện
+              <Cover n={l.avatar} />
+            </button>
+            <p>Dữ liệu của bạn được lưu trong trình duyệt này.</p>
+          </>,
+        )}
+      {["profile", "create", "edit", "rename", "plays"].includes(modal) && (
+        <Editor
+          mode={modal}
+          track={selected}
+          close={close}
+          navigate={navigate}
+        />
+      )}
+      {modal === "sort" &&
+        modalBox(
+          "Sắp xếp theo",
+          sortNames.map((label, i) => (
+            <button
+              className="option"
+              key={i}
+              onClick={() => {
+                setSort(i);
+                close();
+              }}
+            >
+              {label}
+              {sort === i && <Check />}
+            </button>
+          )),
+        )}
+      {modal === "playlist" &&
+        modalBox(
+          title,
+          <>
+            {ids.some((id) => tracks[id].video) && (
+              <button
+                className="action"
+                onClick={async () => {
+                  close();
+                  try {
+                    await navigator.clipboard.writeText(
+                      ids
+                        .filter((id) => tracks[id].video)
+                        .map((id) => link(tracks[id].video!))
+                        .join("\n"),
+                    );
+                    toast("Đã sao chép các link YouTube");
+                  } catch {
+                    toast("Trình duyệt chưa cho phép sao chép.");
+                  }
+                }}
+              >
+                <Copy />
+                Sao chép các link YouTube
+              </button>
+            )}
+            {list && (
+              <>
+                <button className="action" onClick={() => open("edit")}>
+                  <Pencil />
+                  Chỉnh sửa playlist
+                </button>
+                <button className="action" onClick={() => open("pick")}>
+                  <ListPlus />
+                  Thêm từ thư viện
+                </button>
+              </>
+            )}
+            <button className="action" onClick={() => open("sort")}>
+              <ArrowDownWideNarrow />
+              Sắp xếp bài hát
+            </button>
+            <button className="action" onClick={() => open("create")}>
+              <Plus />
+              Tạo playlist mới
+            </button>
+            {list && (
+              <button className="action danger" onClick={() => open("delete")}>
+                <Trash2 />
+                Xóa playlist
+              </button>
+            )}
+          </>,
+        )}
+      {modal === "delete" &&
+        modalBox(
+          "Xóa playlist?",
+          <>
+            <p>Các bài trong “{title}” vẫn có trong thư viện.</p>
+            <button
+              className="primary danger"
+              onClick={() => {
+                if (state().source === view)
+                  patch({ source: "library", queue: getIds(l, "library") });
+                edit({ lists: lists.filter((p) => p.id !== view) });
+                navigate("library");
+              }}
+            >
+              Xóa playlist
+            </button>
+          </>,
+        )}
+      {modal === "pick" &&
+        list &&
+        modalBox(
+          "Thêm từ thư viện",
+          <>
+            {Object.values(tracks).map((t) => (
+              <button
+                className="result"
+                key={t.id}
+                disabled={ids.includes(t.id)}
+                onClick={() =>
+                  edit({
+                    lists: lists.map((p) =>
+                      p.id === view ? { ...p, ids: [...p.ids, t.id] } : p,
+                    ),
+                  })
+                }
+              >
+                <Cover track={t} />
+                <TrackTitle track={t} />
+                {ids.includes(t.id) ? <Check /> : <Plus />}
+              </button>
+            ))}
+            <button className="primary" onClick={close}>
+              Xong
+            </button>
+          </>,
+        )}
+      {modal === "song" &&
+        selected &&
+        modalBox(
+          selected.title,
+          <>
+            <button className="action" onClick={() => open("to-list", target)}>
+              <ListPlus />
+              Thêm vào playlist
+            </button>
+            <button className="action" onClick={() => open("plays", target)}>
+              <Repeat2 />
+              Đặt số lần phát
+            </button>
+            <button className="action" onClick={() => open("rename", target)}>
+              <Pencil />
+              Đổi tên bài hát
+            </button>
+            <button
+              className="action"
+              onClick={() => {
+                like(target);
+                close();
+              }}
+            >
+              <Heart />
+              {likes.includes(target) ? "Bỏ yêu thích" : "Thêm vào yêu thích"}
+            </button>
+            {list && (
+              <>
+                <button
+                  className="action"
+                  disabled={ids[0] === target}
+                  onClick={() => move(-1)}
+                >
+                  <ArrowUp />
+                  Di chuyển lên
+                </button>
+                <button
+                  className="action"
+                  disabled={ids.at(-1) === target}
+                  onClick={() => move(1)}
+                >
+                  <ArrowDown />
+                  Di chuyển xuống
+                </button>
+              </>
+            )}
+            {selected.video && (
+              <>
+                <a
+                  className="action"
+                  href={link(selected.video)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <ExternalLink />
+                  Mở trên YouTube
+                </a>
+                <button
+                  className="action"
+                  onClick={async () => {
+                    close();
+                    try {
+                      await navigator.clipboard.writeText(
+                        link(selected.video!),
+                      );
+                      toast("Đã sao chép link");
+                    } catch {
+                      toast("Không thể sao chép link");
+                    }
+                  }}
+                >
+                  <Copy />
+                  Sao chép link
+                </button>
+              </>
+            )}
+            {view !== "likes" && (
+              <button
+                className="action danger"
+                onClick={() =>
+                  view === "library" ? open("remove", target) : remove()
+                }
+              >
+                <Trash2 />
+                Xóa khỏi{" "}
+                {list
+                  ? "playlist"
+                  : view === "history"
+                    ? "lịch sử"
+                    : "thư viện"}
+              </button>
+            )}
+          </>,
+        )}
+      {modal === "remove" &&
+        modalBox(
+          "Xóa khỏi thư viện?",
+          <>
+            <p>“{selected.title}” sẽ bị xóa khỏi tất cả playlist.</p>
+            <button className="primary danger" onClick={remove}>
+              Xóa bài hát
+            </button>
+          </>,
+        )}
+      {modal === "to-list" &&
+        modalBox(
+          "Thêm vào playlist",
+          <>
+            {lists.map((p) => (
+              <button
+                key={p.id}
+                disabled={p.ids.includes(target)}
+                className="result"
+                onClick={() => {
+                  edit({
+                    lists: lists.map((x) =>
+                      x.id === p.id ? { ...x, ids: [...x.ids, target] } : x,
+                    ),
+                  });
+                  close();
+                  toast("Đã thêm vào " + p.name);
+                }}
+              >
+                <Cover n={p.cover} />
+                {p.name}
+                {p.ids.includes(target) ? <Check /> : <Plus />}
+              </button>
+            ))}
+            <button className="action" onClick={() => open("create", target)}>
+              <Plus />
+              Tạo playlist mới
+            </button>
+          </>,
+        )}
+    </div>
+  );
+}
+function Editor({
+  mode,
+  track,
+  close,
+  navigate,
+}: {
+  mode: string;
+  track?: Track;
+  close: () => void;
+  navigate: (id: string) => void;
+}) {
+  const l = lib(),
+    list = l.lists.find((p) => p.id === l.view);
+  const profile = mode === "profile",
+    plays = mode === "plays",
+    rename = mode === "rename",
+    create = mode === "create";
+  const [value, setValue] = useState(
+    plays
+      ? String(track!.plays)
+      : profile
+        ? l.username
+        : rename
+          ? track!.title
+          : create
+            ? ""
+            : list!.name,
+  );
+  const [cover, setCover] = useState(
+    profile ? l.avatar : create ? 5 : list?.cover || 0,
+  );
+  const title = plays
+    ? "Số lần phát"
+    : rename
+      ? "Đổi tên bài hát"
+      : profile
+        ? "Hồ sơ của bạn"
+        : create
+          ? "Tạo playlist"
+          : "Chỉnh sửa playlist";
+  return (
+    <Modal title={title} close={close}>
+      <form
+        className="editor"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const name = value.trim();
+          if (!name) return;
+          if (plays) updateTrack(track!.id, { plays: Number(name) });
+          else if (rename)
+            updateTrack(track!.id, { title: name, custom: true });
+          else if (profile) edit({ username: name, avatar: cover });
+          else if (create) {
+            const id = crypto.randomUUID?.() ?? "list-" + Date.now();
+            edit({
+              lists: [
+                ...l.lists,
+                { id, name, cover, ids: track ? [track.id] : [] },
+              ],
+            });
+            navigate(id);
+          } else
+            edit({
+              lists: l.lists.map((p) =>
+                p === list ? { ...p, name, cover } : p,
+              ),
+            });
+          close();
+        }}
+      >
+        <label>
+          {plays
+            ? "Tổng số lượt phát trước khi chuyển bài (1–99)"
+            : profile
+              ? "Tên hiển thị"
+              : rename
+                ? "Tên bài hát"
+                : "Tên playlist"}
+          <input
+            required
+            autoFocus
+            value={value}
+            type={plays ? "number" : "text"}
+            min="1"
+            max="99"
+            maxLength={profile ? 18 : rename ? 160 : 55}
+            onChange={(e) => setValue(e.target.value)}
+            placeholder="Nhập tên..."
+          />
+        </label>
+        {!plays && !rename && (
+          <>
+            <h3>{profile ? "Ảnh đại diện" : "Ảnh bìa"}</h3>
+            <div className="choices">
+              {Array.from({ length: 9 }, (_, i) => (
+                <button
+                  type="button"
+                  key={i}
+                  aria-label={"Ảnh " + (i + 1)}
+                  className={i === cover ? "picked" : ""}
+                  onClick={() => setCover(i)}
+                >
+                  <Cover n={i} />
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        <button className="primary" disabled={!value.trim()}>
+          {create ? "Tạo playlist" : "Lưu"}
+        </button>
+      </form>
+    </Modal>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);

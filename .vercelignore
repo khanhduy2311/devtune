@@ -1,0 +1,9 @@
+.work
+docs
+tests
+node_modules
+dist
+*.cmd
+.env*
+*.log
+*.local

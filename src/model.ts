@@ -1,0 +1,97 @@
+export type Track = {
+  id: string;
+  title: string;
+  author: string;
+  duration: number;
+  cover: number;
+  plays: number;
+  filename?: string;
+  peaks?: number[];
+  video?: string;
+  custom?: boolean;
+};
+export type List = { id: string; name: string; cover: number; ids: string[] };
+export type Library = {
+  tracks: Record<string, Track>;
+  lists: List[];
+  likes: string[];
+  history: string[];
+  view: string;
+  username: string;
+  avatar: number;
+  theme: number;
+  animated: boolean;
+  volume: number;
+  mono: boolean;
+};
+export function readVideos(value: string) {
+  const ids = new Set<string>();
+  let invalid = 0,
+    duplicates = 0;
+  for (const part of value
+    .trim()
+    .split(/[\s,;<>]+/)
+    .filter(Boolean)) {
+    try {
+      const url = new URL(
+        /^https?:\/\//i.test(part) ? part : "https://" + part,
+      );
+      const host = url.hostname.replace(/^(www\.|music\.|m\.)/, "");
+      const [prefix, rest] = url.pathname.split("/").slice(1);
+      let id: string | null = null;
+      if (host === "youtu.be") id = prefix;
+      if (host === "youtube.com" || host === "youtube-nocookie.com") {
+        if (prefix === "watch") id = url.searchParams.get("v");
+        else if (["embed", "shorts", "live", "v"].includes(prefix)) id = rest;
+      }
+      if (!id || !/^[-\w]{11}$/.test(id)) {
+        invalid++;
+        continue;
+      }
+      if (ids.has(id)) duplicates++;
+      ids.add(id);
+    } catch {
+      invalid++;
+    }
+  }
+  return { ids: [...ids], invalid, duplicates };
+}
+export function getIds(l: Library, id: string) {
+  if (id === "likes") return l.likes;
+  if (id === "history") return l.history;
+  if (id === "library") return Object.keys(l.tracks).reverse();
+  return l.lists.find((p) => p.id === id)?.ids ?? [];
+}
+export function afterEnd(
+  round: number,
+  plays: number,
+  last: boolean,
+  loop: boolean,
+) {
+  if (round < plays) return "again";
+  if (!last || loop) return "next";
+  return "stop";
+}
+export function shuffle(ids: string[], pin?: string) {
+  const order = ids.filter((i) => i !== pin);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return pin ? [pin, ...order] : order;
+}
+export const clock = (n: number) =>
+  [
+    ...(n >= 3600 ? [Math.floor(n / 3600)] : []),
+    Math.floor(n / 60) % 60,
+    Math.floor(n) % 60,
+  ]
+    .map((x, i) => (i ? String(x).padStart(2, "0") : x))
+    .join(":");
+export const norm = (value: string) =>
+  value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replaceAll("đ", "d");
+export const link = (id: string) => "https://www.youtube.com/watch?v=" + id;

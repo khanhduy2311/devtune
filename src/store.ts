@@ -1,0 +1,191 @@
+import { create } from "zustand";
+import demo from "./demo.json";
+import {
+  getIds,
+  link,
+  readVideos,
+  shuffle,
+  type Library,
+  type Track,
+} from "./model";
+const ids = demo.map((t) => t.id);
+const select = (...positions: number[]) => positions.map((i) => ids[i]);
+const initial: Library = {
+  tracks: Object.fromEntries(demo.map((t) => [t.id, t])),
+  lists: [
+    { id: "midnight", name: "Midnight Code", cover: 0, ids },
+    { id: "focus", name: "Deep Focus", cover: 8, ids: select(5, 4, 0, 7) },
+    { id: "chill", name: "Coffee Break", cover: 6, ids: select(6, 2, 3) },
+    { id: "rain", name: "Rainy Days", cover: 1, ids: select(1, 3, 4, 5) },
+  ],
+  likes: select(0, 3, 5),
+  history: [],
+  view: "midnight",
+  theme: 0,
+  avatar: 7,
+  username: "dev_user",
+  volume: 70,
+  animated: true,
+  mono: true,
+};
+const key = "devtune-v1";
+function restore(): Library {
+  try {
+    const l = JSON.parse(localStorage.getItem(key) || "null");
+    if (l?.lists && l.tracks) return { ...initial, ...l };
+  } catch {
+    /* Start in memory when storage is disabled. */
+  }
+  return initial;
+}
+export const useLib = create<Library>(() => restore());
+export const lib = useLib.getState,
+  edit = useLib.setState;
+const l = lib(),
+  first = getIds(l, l.view).length ? l.view : "library";
+type Player = {
+  current: string;
+  queue: string[];
+  source: string;
+  round: number;
+  playing: boolean;
+  loading: boolean;
+  loop: boolean;
+  random: boolean;
+  error: string;
+  message: string;
+  token: number;
+  time: number;
+};
+export const usePlayer = create<Player>(() => ({
+  current: getIds(l, first)[0] || "",
+  queue: getIds(l, first),
+  source: first,
+  round: 1,
+  playing: false,
+  loading: false,
+  loop: false,
+  random: false,
+  error: "",
+  message: "",
+  token: 0,
+  time: 0,
+}));
+export const state = usePlayer.getState,
+  patch = usePlayer.setState;
+let timeout: number;
+export function toast(message: string) {
+  patch({ message });
+  window.clearTimeout(timeout);
+  timeout = window.setTimeout(() => patch({ message: "" }), 3600);
+}
+useLib.subscribe((data, old) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+  } catch {
+    toast("Không thể lưu thay đổi vào trình duyệt.");
+  }
+  const p = state();
+  const ids = getIds(data, p.source);
+  if (p.source !== "history" && getIds(old, p.source).join() !== ids.join()) {
+    const queue = p.random
+      ? [
+          ...p.queue.filter((id) => ids.includes(id)),
+          ...shuffle(ids.filter((id) => !p.queue.includes(id))),
+        ]
+      : ids;
+
+    patch({ queue });
+  }
+});
+export function updateTrack(id: string, changes: Partial<Track>) {
+  const tracks = lib().tracks;
+  if (tracks[id])
+    edit({ tracks: { ...tracks, [id]: { ...tracks[id], ...changes } } });
+  if (id === state().current && changes.plays && changes.plays < state().round)
+    patch({ round: changes.plays });
+}
+export function like(id: string) {
+  const { likes } = lib();
+  edit({
+    likes: likes.includes(id) ? likes.filter((k) => k !== id) : [id, ...likes],
+  });
+}
+export async function metadata(id: string) {
+  const video = lib().tracks[id]?.video;
+  if (!video) return;
+  try {
+    const response = await fetch(
+      "https://www.youtube.com/oembed?format=json&url=" +
+        encodeURIComponent(link(video)),
+      { signal: AbortSignal.timeout(9000) },
+    );
+    if (!response.ok) return;
+    const data = await response.json();
+    if (!lib().tracks[id]?.custom && data.title)
+      updateTrack(id, {
+        title: data.title,
+        author: data.author_name || "YouTube",
+      });
+  } catch {
+    /* The embedded player can supply metadata later. */
+  }
+}
+export function addLinks(text: string, target: string) {
+  const parsed = readVideos(text);
+  const l = lib(),
+    list = l.lists.find((x) => x.id === target);
+  const ids = parsed.ids
+    .map((v) => "yt-" + v)
+    .filter((id) => (list ? !list.ids.includes(id) : !l.tracks[id]));
+  if (!ids.length) {
+    toast(
+      parsed.ids.length
+        ? "Bài hát đã có trong danh sách."
+        : "Hãy dán link video YouTube hợp lệ.",
+    );
+    return false;
+  }
+  const tracks = { ...l.tracks };
+  // The library shows newest entries first. Keep each pasted batch in input order.
+  for (const id of [...ids].reverse())
+    tracks[id] ??= {
+      id,
+      video: id.slice(3),
+      title: "YouTube · " + id.slice(3),
+      author: "YouTube",
+      duration: 0,
+      cover: 7,
+      plays: 1,
+    };
+  edit({
+    tracks,
+    lists: l.lists.map((x) =>
+      x.id === target ? { ...x, ids: [...ids, ...x.ids] } : x,
+    ),
+  });
+  const rest =
+    parsed.invalid + parsed.duplicates + parsed.ids.length - ids.length;
+  toast(
+    "Đã thêm " +
+      ids.length +
+      " bài" +
+      (rest ? " · Bỏ qua " + rest + " mục trùng hoặc không hợp lệ" : ""),
+  );
+  const pending = ids.filter((id) => !tracks[id].duration);
+  async function worker() {
+    while (pending.length) await metadata(pending.shift()!);
+  }
+  for (let i = 0; i < 3; i++) void worker();
+  const player = state();
+  if (!player.current || (!player.token && !player.playing && !player.time))
+    patch({
+      current: ids[0],
+      queue: getIds(lib(), target),
+      source: target,
+      random: false,
+      round: 1,
+      token: 0,
+    });
+  return true;
+}
