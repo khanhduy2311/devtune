@@ -1,0 +1,64 @@
+name: Deploy DevTune
+
+on:
+  push:
+    branches: [main]
+
+# A new push can replace a queued run, but an active production deploy
+# should finish before another one updates the same domain.
+concurrency:
+  group: devtune-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Test and build
+    if: github.repository == 'khanhduy2311/devtune'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+
+  deploy:
+    name: Deploy to Vercel
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Install Vercel CLI
+        run: npm install --global --ignore-scripts --no-audit --no-fund vercel@69.10.0
+      - name: Authenticate using GitHub OIDC
+        uses: vercel/authenticate-cli-action@1d60c0e74a487523ecfe0345df7d8045e187d70a # v1.0.0
+        with:
+          team: ${{ vars.VERCEL_ORG_ID }}
+          policy: ${{ vars.VERCEL_OIDC_POLICY_ID }}
+          audience: https://github.com/khanhduy2311
+      - name: Publish production
+        run: |
+          vercel deploy --prod --yes --non-interactive \
+            --meta "sourceCommit=$GITHUB_SHA" \
+            --meta "githubActionsRun=$GITHUB_RUN_ID"

@@ -6,6 +6,12 @@ Trình phát cá nhân viết bằng React, TypeScript và Vite. Giao diện ti�
 
 Album **test** gồm 9 liên kết YouTube với tổng thời lượng **40:09**. Khi mở liên kết album, bạn có thể xem danh sách trước khi nhấn phát. Bản đăng công khai chỉ chứa thông tin bài hát và mã video trong `src/test-playlist.json`. Ứng dụng thêm album một lần vào thư viện trình duyệt. Sau đó, bạn có thể sắp xếp, đổi tên hoặc xóa như các playlist khác. Mặc định, các chỉnh sửa cá nhân ở lại trên trình duyệt đang dùng. Bạn có thể bật đồng bộ riêng cho các thiết bị của mình.
 
+## Tự động triển khai
+
+Mỗi lần đẩy mã lên `main`, [GitHub Actions](https://github.com/khanhduy2311/devtune/actions/workflows/deploy.yml) chạy kiểm thử và build. Khi cả hai bước thành công, Vercel nhận mã nguồn và triển khai lên [DevTune](https://devtune-six.vercel.app/). Các nhánh khác và pull request không cập nhật trang đang hoạt động.
+
+Quy trình dùng [OIDC của Vercel CLI](https://vercel.com/docs/cli/oidc) với quyền triển khai giới hạn ở dự án DevTune. Chỉ bước triển khai được cấp quyền xin token ngắn hạn. GitHub lưu ba biến cấu hình `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` và `VERCEL_OIDC_POLICY_ID`. Khóa truy cập Blob vẫn ở Vercel. Nếu đổi tên repo, nhánh hoặc tệp workflow, hãy cập nhật các điều kiện tương ứng trong chính sách OIDC.
+
 ## Mở trên Windows
 
 Nhấp đúp **DevTune.cmd** và giữ cửa sổ máy chủ mở khi nghe. Nếu máy chủ đã chạy, tệp này sẽ mở lại [DevTune](http://127.0.0.1:5217/). Sử dụng cùng trình duyệt và cùng địa chỉ để giữ nguyên dữ liệu.
