@@ -34,6 +34,9 @@ function respond(status, body = {}) {
     },
   });
 }
+// Compressed private GETs may attach a W/ transport prefix. Blob's
+// conditional writes use the original quoted entity tag from PUT.
+const storedTag = (tag) => tag?.replace(/^W\/(?=")/, "");
 const maxSize = 384 * 1024;
 export default {
   async fetch(request) {
@@ -69,7 +72,9 @@ export default {
     } catch {
       return respond(400);
     }
-    const { action, version, box } = data ?? {};
+    const { action, version: received, box } = data ?? {};
+    const version =
+      typeof received === "string" ? storedTag(received) : received;
     if (!["read", "create", "update", "delete"].includes(action))
       return respond(400);
     const hasVersion =
@@ -100,14 +105,20 @@ export default {
         const result = await get(path, {
           access: "private",
           useCache: false,
+          headers: { "accept-encoding": "identity" },
           ifNoneMatch: version,
         });
         if (!result) return respond(404);
         if (result.statusCode === 304)
           return respond(200, { unchanged: true, version });
+        const etag = storedTag(result.blob.etag);
+        if (version && etag === version) {
+          await result.stream.cancel();
+          return respond(200, { unchanged: true, version });
+        }
         if (result.blob.size > maxSize) return respond(413);
         return respond(200, {
-          version: result.blob.etag,
+          version: etag,
           box: await new Response(result.stream).text(),
         });
       }
