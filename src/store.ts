@@ -171,24 +171,21 @@ export function addLinks(text: string, target: string) {
     );
     return false;
   }
-  const tracks = { ...l.tracks };
-  // The library shows newest entries first. Keep each pasted batch in input order.
-  for (const id of [...ids].reverse())
-    tracks[id] ??= {
-      id,
-      video: id.slice(3),
-      title: "YouTube · " + id.slice(3),
-      author: "YouTube",
-      duration: 0,
-      cover: 7,
-      plays: 1,
-    };
-  edit({
-    tracks,
-    lists: l.lists.map((x) =>
-      x.id === target ? { ...x, ids: [...ids, ...x.ids] } : x,
+  insertTracks(
+    ids.map(
+      (id) =>
+        l.tracks[id] ?? {
+          id,
+          video: id.slice(3),
+          title: "YouTube · " + id.slice(3),
+          author: "YouTube",
+          duration: 0,
+          cover: 7,
+          plays: 1,
+        },
     ),
-  });
+    target,
+  );
   const rest =
     parsed.invalid + parsed.duplicates + parsed.ids.length - ids.length;
   toast(
@@ -197,20 +194,38 @@ export function addLinks(text: string, target: string) {
       " bài" +
       (rest ? " · Bỏ qua " + rest + " mục trùng hoặc không hợp lệ" : ""),
   );
-  const pending = ids.filter((id) => !tracks[id].duration);
+  const pending = ids.filter((id) => !lib().tracks[id].duration);
   async function worker() {
     while (pending.length) await metadata(pending.shift()!);
   }
   for (let i = 0; i < 3; i++) void worker();
+  return true;
+}
+
+export function insertTracks(batch: Track[], target: string) {
+  if (!batch.length) return;
+  const l = lib();
+  const tracks = { ...l.tracks };
+  const ids = batch.map((t) => t.id);
+  // The library shows newest entries first. Keep each batch in input order.
+  for (const track of batch.slice().reverse()) tracks[track.id] = track;
+  edit({
+    tracks,
+    lists: l.lists.map((x) =>
+      x.id === target ? { ...x, ids: [...ids, ...x.ids] } : x,
+    ),
+  });
   const player = state();
+  const source = l.lists.some((list) => list.id === target)
+    ? target
+    : "library";
   if (!player.current || (!player.token && !player.playing && !player.time))
     patch({
       current: ids[0],
-      queue: getIds(lib(), target),
-      source: target,
+      queue: getIds(lib(), source),
+      source,
       random: false,
       round: 1,
       token: 0,
     });
-  return true;
 }

@@ -51,7 +51,7 @@ function WaveCanvas({ track, mode }: { track?: Track; mode: WaveStyle }) {
         ? Math.max(0, Math.min(0.22, (now - sampledAt) / 1000))
         : 0;
       const seconds = preview ? now / 1000 : time + elapsed;
-      const local = !!track?.filename;
+      const local = !!(track?.filename || track?.localFile);
       renderer(
         moving ? seconds : 0,
         track?.duration ? seconds / track.duration : 0,

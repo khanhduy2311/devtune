@@ -41,6 +41,8 @@ import {
   Repeat2,
   Terminal,
   RefreshCw,
+  FileMusic,
+  LoaderCircle,
 } from "lucide-react";
 import "@fontsource-variable/jetbrains-mono";
 import "@fontsource-variable/inter";
@@ -53,6 +55,7 @@ import {
   state,
   toast,
   addLinks,
+  insertTracks,
   fillMissingTimes,
   metadata,
   updateTrack,
@@ -69,6 +72,7 @@ import {
   type Track,
 } from "./model";
 import { start, toggle, unload } from "./playback";
+import { saveFile, deleteFile } from "./files";
 import {
   Cover,
   TrackTitle,
@@ -121,6 +125,8 @@ function App() {
     [sort, setSort] = useState(0);
   const search = useRef<HTMLInputElement>(null),
     scroll = useRef<HTMLElement>(null);
+  const files = useRef<HTMLInputElement>(null);
+  const [importing, setImporting] = useState(false);
   const [compact, setCompact] = useState(
     () => window.matchMedia("(max-width:700px)").matches,
   );
@@ -178,6 +184,35 @@ function App() {
     const parsed = readVideos(value);
     if (parsed.ids.length && !parsed.invalid) enter(value);
     else setText(value);
+  }
+  async function importFiles(input: HTMLInputElement) {
+    const items = Array.from(input.files ?? []);
+    input.value = "";
+    if (!items.length) return;
+    setImporting(true);
+    const ready: Track[] = [];
+    for (const file of items) {
+      try {
+        ready.push(await saveFile(file, ready.length));
+      } catch {
+        /* Keep importing the remaining supported files. */
+      }
+    }
+    insertTracks(ready, view);
+    if (ready.length && lib().view === view) {
+      setSort(0);
+      scroll.current?.scrollTo(0, 0);
+    }
+    const skipped = items.length - ready.length;
+    toast(
+      ready.length
+        ? "Đã thêm " +
+            ready.length +
+            " bài từ máy" +
+            (skipped ? " · Bỏ qua " + skipped + " tệp" : "")
+        : "Không thể lưu nhạc. Hãy kiểm tra định dạng tệp và dung lượng trình duyệt.",
+    );
+    setImporting(false);
   }
   function enter(value: string) {
     if (addLinks(value, view)) {
@@ -259,6 +294,10 @@ function App() {
       });
     else {
       const remaining = { ...tracks };
+      if (remaining[target].localFile)
+        void deleteFile(target).catch(() =>
+          toast("Không xóa được bản lưu cục bộ."),
+        );
       delete remaining[target];
       const queue = without(state().queue);
       if (current === target) {
@@ -615,6 +654,29 @@ function App() {
                 <button className="add-btn" aria-label="Thêm bài">
                   <Plus size={18} />
                   <span>Thêm bài</span>
+                </button>
+                <input
+                  hidden
+                  type="file"
+                  ref={files}
+                  multiple
+                  accept="audio/*,.flac,.m4a,.opus"
+                  aria-label="Tệp nhạc trên máy"
+                  onChange={(e) => void importFiles(e.currentTarget)}
+                />
+                <button
+                  type="button"
+                  className="file-button"
+                  title="Thêm tệp nhạc từ máy"
+                  aria-label="Thêm tệp nhạc từ máy"
+                  disabled={importing}
+                  onClick={() => files.current?.click()}
+                >
+                  {importing ? (
+                    <LoaderCircle className="spin" />
+                  ) : (
+                    <FileMusic />
+                  )}
                 </button>
               </form>
             )}

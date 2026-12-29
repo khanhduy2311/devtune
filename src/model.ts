@@ -6,6 +6,7 @@ export type Track = {
   cover: number;
   plays: number;
   filename?: string;
+  localFile?: boolean;
   peaks?: number[];
   video?: string;
   timing?: "live" | "unavailable";

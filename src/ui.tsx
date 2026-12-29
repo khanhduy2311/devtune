@@ -90,12 +90,16 @@ export function trackTime(track: Track) {
   return track.timing === "unavailable" ? "--:--" : "…";
 }
 export function TrackTitle({ track }: { track: Track }) {
+  const [artist, genre] = track.filename
+    ? track.author.split(" · ")
+    : [track.author];
   return (
     <span className="track-title">
       <strong>{track.title}</strong>
       <small>
         <span className="mobile-time">{trackTime(track)} · </span>
-        {track.author}
+        {artist}
+        {genre && <span className="demo-genre"> · {genre}</span>}
       </small>
     </span>
   );

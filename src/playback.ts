@@ -2,6 +2,7 @@ import { loadApi, readVideoInfo } from "./youtube";
 import { afterEnd, getIds, shuffle } from "./model";
 import { edit, lib, patch, state, toast, updateTrack } from "./store";
 import { attachMeter } from "./meter";
+import { readFile } from "./files";
 
 const audio = new Audio();
 let yt: YT.Player | undefined;
@@ -75,6 +76,7 @@ export function mountVideo(
             ytReady = true;
             yt.setVolume(lib().volume);
             refreshVideo();
+            if (state().time > 0) yt.seekTo(state().time, true);
             if (pendingPlay) yt.playVideo();
             else {
               clearTimeout(timeout);
@@ -134,7 +136,10 @@ export function mountVideo(
     }
   };
 }
-const isLocal = () => !!lib().tracks[state().current]?.filename;
+const isLocal = () => {
+  const t = lib().tracks[state().current];
+  return !!(t?.filename || t?.localFile);
+};
 audio.onplaying = () => {
   if (isLocal()) started();
 };
@@ -161,6 +166,7 @@ export function unload() {
   pendingPlay = false;
   clearTimeout(timeout);
   audio.pause();
+  if (audio.src.startsWith("blob:")) URL.revokeObjectURL(audio.src);
   audio.removeAttribute("src");
   audio.load();
   ytReady = false;
@@ -182,6 +188,21 @@ export function choose(id: string, play = true) {
   if (track.filename) {
     audio.src = "/" + track.filename;
     if (play) playLocal();
+  } else if (track.localFile) {
+    const token = state().token;
+    const valid = () => state().token === token && state().current === id;
+    readFile(id)
+      .then((file) => {
+        if (!valid()) return;
+        if (!file) throw new Error("File unavailable");
+        audio.src = URL.createObjectURL(file);
+        if (state().time) audio.currentTime = state().time;
+        if (pendingPlay) playLocal();
+      })
+      .catch(() => {
+        if (valid())
+          fail("Không đọc được tệp trên máy. Hãy thêm lại tệp nhạc.");
+      });
   }
 }
 export function start(
@@ -244,15 +265,13 @@ export function seek(seconds: number) {
   if (t.video) {
     if (!ytReady) {
       if (!p.token) choose(t.id);
+      patch({ time });
       return;
     }
     yt?.seekTo(time, true);
   } else {
-    if (!audio.getAttribute("src")) {
-      audio.src = "/" + t.filename;
-      audio.volume = lib().volume / 100;
-    }
-    audio.currentTime = time;
+    if (!audio.getAttribute("src") && !p.token) choose(t.id, false);
+    if (audio.getAttribute("src")) audio.currentTime = time;
   }
   patch({ time });
 }
