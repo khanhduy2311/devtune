@@ -3,6 +3,12 @@ import { afterEnd, getIds, shuffle } from "./model";
 import { edit, lib, patch, state, toast, updateTrack } from "./store";
 import { attachMeter } from "./meter";
 import { readFile } from "./files";
+import {
+  replanFocus,
+  planFocus,
+  type FocusSession,
+  type FocusOptions,
+} from "./focus";
 
 const audio = new Audio();
 let yt: YT.Player | undefined;
@@ -10,12 +16,30 @@ let pendingPlay = false;
 let timeout: number;
 let lastVolume = 70;
 let ytReady = false;
-function fail(message: string) {
+const unavailable = new Set<string>();
+function fail(message: string, skip = false) {
+  const { token, current, queue, loop, focus } = state();
+  const wasPlaying = pendingPlay;
   clearTimeout(timeout);
   pendingPlay = false;
   patch({ playing: false, loading: false, error: message });
+  if (!skip || !wasPlaying) return;
+  unavailable.add(current);
+  const at = queue.indexOf(current);
+  const after = queue.slice(at + 1);
+  if (loop && !focus) after.push(...queue.slice(0, at));
+  const next = after.find((id) => !unavailable.has(id) && lib().tracks[id]);
+  if (!next) return;
+  toast("Không phát được bài này. Đang chuyển bài…");
+  timeout = window.setTimeout(() => {
+    if (token !== state().token || !state().error || !lib().tracks[next])
+      return;
+    if (focus) advance(1);
+    else choose(next);
+  }, 1800);
 }
 function started() {
+  unavailable.clear();
   clearTimeout(timeout);
   patch({ playing: true, loading: false, error: "" });
   const id = state().current;
@@ -45,95 +69,172 @@ function refreshVideo() {
   )
     updateTrack(id, { title: data.title, author: data.author || t.author });
 }
-export function mountVideo(
-  container: HTMLElement,
-  video: string,
-  token: number,
-) {
+// Keep one official player for consecutive videos, including repeat rounds.
+// Only changing the display window or switching to a local track remounts it.
+let requestVideo: ((restart?: boolean) => void) | undefined;
+export function loadCurrentVideo() {
+  requestVideo?.();
+}
+export function mountVideo(container: HTMLElement) {
+  const doc = container.ownerDocument;
+  const host = doc.defaultView!;
   let active = true,
-    player: YT.Player | undefined;
-  const valid = () => active && token === state().token;
-  loadApi()
+    ready = false,
+    hasPlayed = false,
+    waiting = false,
+    repeatPending = false;
+  let player: YT.Player | undefined;
+  let loadedToken = -1;
+  let expected = "";
+  function visible() {
+    if (doc.hidden || !container.isConnected) return false;
+    const box = container.getBoundingClientRect();
+    const w = Math.min(box.right, host.innerWidth) - Math.max(0, box.left);
+    const h = Math.min(box.bottom, host.innerHeight) - Math.max(0, box.top);
+    return w > 0 && h > 0 && w * h > (box.width * box.height) / 2;
+  }
+  const valid = () =>
+    active &&
+    state().token === loadedToken &&
+    lib().tracks[state().current]?.video === expected;
+  const waitForStart = () => {
+    clearTimeout(timeout);
+    timeout = window.setTimeout(() => {
+      if (valid() && pendingPlay)
+        fail(
+          "YouTube chưa phản hồi. Hãy kiểm tra kết nối hoặc mở trên YouTube.",
+        );
+    }, 18000);
+  };
+  function load(restart = false) {
+    if (!ready || !player || !active) return;
+    const p = state();
+    const video = lib().tracks[p.current]?.video;
+    if (!video || !p.token) return;
+    if (!restart && !waiting && p.token === loadedToken) return;
+    repeatPending = repeatPending || restart;
+    if (pendingPlay && !visible()) {
+      waiting = true;
+      clearTimeout(timeout);
+      patch({ playing: false, loading: true, waiting: true });
+      return;
+    }
+    waiting = false;
+    const replay = repeatPending;
+    repeatPending = false;
+    const initial = loadedToken < 0;
+    loadedToken = p.token;
+    expected = video;
+    yt = player;
+    ytReady = true;
+    hasPlayed = false;
+    patch({ waiting: false, playing: false, loading: pendingPlay });
+    player.setVolume(lib().volume);
+    if (pendingPlay) waitForStart();
+    else clearTimeout(timeout);
+    if (replay && pendingPlay) {
+      player.seekTo(0, true);
+      player.playVideo();
+    } else if (initial && player.getVideoData?.()?.video_id === video) {
+      refreshVideo();
+      if (p.time > 0) player.seekTo(p.time, true);
+      if (pendingPlay) player.playVideo();
+    } else if (pendingPlay)
+      player.loadVideoById({ videoId: video, startSeconds: p.time });
+    else player.cueVideoById({ videoId: video, startSeconds: p.time });
+  }
+  const check = () => {
+    if (waiting && visible()) load();
+  };
+  requestVideo = load;
+  const observer = new host.IntersectionObserver(check, {
+    threshold: [0, 0.5, 0.51, 1],
+  });
+  observer.observe(container);
+  doc.addEventListener("visibilitychange", check);
+  host.addEventListener("resize", check);
+  loadApi(host)
     .then(() => {
-      if (!valid()) return;
-      const el = document.createElement("div");
+      if (!active) return;
+      const video = lib().tracks[state().current]?.video;
+      if (!video) return;
+      const el = doc.createElement("div");
       container.replaceChildren(el);
-      timeout = window.setTimeout(() => {
-        if (valid())
-          fail(
-            "YouTube chưa phản hồi. Hãy kiểm tra kết nối hoặc mở video trên YouTube.",
-          );
-      }, 16000);
-      player = new YT.Player(el, {
+      player = new host.YT.Player(el, {
         width: "100%",
         height: "100%",
         videoId: video,
         playerVars: { origin: location.origin, playsinline: 1, rel: 0 },
         events: {
-          onReady: (e) => {
-            if (!valid()) return;
-            yt = e.target;
-            ytReady = true;
-            yt.setVolume(lib().volume);
-            refreshVideo();
-            if (state().time > 0) yt.seekTo(state().time, true);
-            if (pendingPlay) yt.playVideo();
-            else {
-              clearTimeout(timeout);
-              patch({ loading: false });
-            }
+          onReady: () => {
+            if (!active) return;
+            ready = true;
+            load();
           },
           onStateChange: (e) => {
-            if (!valid()) return;
+            if (
+              !valid() ||
+              waiting ||
+              e.target.getVideoData?.()?.video_id !== expected
+            )
+              return;
             refreshVideo();
-            if (e.data === YT.PlayerState.PLAYING) {
+            if (e.data === host.YT.PlayerState.PLAYING) {
+              hasPlayed = true;
               pendingPlay = true;
               started();
-            }
-            if (e.data === YT.PlayerState.PAUSED) {
+            } else if (e.data === host.YT.PlayerState.PAUSED && hasPlayed) {
               pendingPlay = false;
               patch({ playing: false, loading: false });
-            }
-            if (e.data === YT.PlayerState.ENDED) {
+            } else if (e.data === host.YT.PlayerState.ENDED && hasPlayed) {
+              hasPlayed = false;
               pendingPlay = false;
               ended();
-            }
-            if (e.data === YT.PlayerState.BUFFERING) patch({ loading: true });
+            } else if (e.data === host.YT.PlayerState.BUFFERING)
+              patch({ loading: true });
           },
           onAutoplayBlocked: () => {
-            if (valid()) {
-              clearTimeout(timeout);
-              pendingPlay = false;
-              patch({ playing: false, loading: false });
-              toast("Nhấn Phát trên video để bắt đầu.");
-            }
+            if (!valid()) return;
+            clearTimeout(timeout);
+            pendingPlay = false;
+            patch({ playing: false, loading: false });
+            toast("Nhấn Phát trên video để bắt đầu.");
           },
           onError: (e) => {
-            if (valid())
-              fail(
-                [101, 150].includes(e.data)
-                  ? "Chủ video đã tắt tính năng phát nhúng."
-                  : e.data === 100
-                    ? "Video riêng tư hoặc không còn tồn tại."
-                    : "YouTube không phát được video này (" + e.data + ").",
-              );
+            if (!active || (ready && !valid())) return;
+            fail(
+              [101, 150].includes(e.data)
+                ? "Chủ video đã tắt tính năng phát nhúng."
+                : e.data === 100
+                  ? "Video riêng tư hoặc không còn tồn tại."
+                  : "YouTube không phát được video này (" + e.data + ").",
+              [2, 5, 100, 101, 150].includes(e.data),
+            );
           },
         },
       });
     })
     .catch(() => {
-      if (valid())
+      if (active)
         fail("Không tải được YouTube. Hãy kiểm tra mạng rồi thử lại.");
     });
   return () => {
     active = false;
+    observer.disconnect();
+    doc.removeEventListener("visibilitychange", check);
+    host.removeEventListener("resize", check);
+    if (requestVideo === load) requestVideo = undefined;
     clearTimeout(timeout);
-    player?.destroy();
-    container.replaceChildren();
     if (yt === player) {
       yt = undefined;
       ytReady = false;
     }
+    try {
+      player?.destroy();
+    } catch {
+      /* The picture-in-picture document may already have closed. */
+    }
+    container.replaceChildren();
   };
 }
 const isLocal = () => {
@@ -151,7 +252,7 @@ audio.onended = () => {
 };
 audio.onerror = () => {
   if (isLocal() && audio.getAttribute("src"))
-    fail("Không đọc được tệp âm thanh.");
+    fail("Không đọc được tệp âm thanh.", true);
 };
 function playLocal() {
   const token = state().token;
@@ -169,8 +270,10 @@ export function unload() {
   if (audio.src.startsWith("blob:")) URL.revokeObjectURL(audio.src);
   audio.removeAttribute("src");
   audio.load();
+  if (ytReady) yt?.pauseVideo();
   ytReady = false;
   patch({
+    waiting: false,
     playing: false,
     loading: false,
     time: 0,
@@ -201,7 +304,7 @@ export function choose(id: string, play = true) {
       })
       .catch(() => {
         if (valid())
-          fail("Không đọc được tệp trên máy. Hãy thêm lại tệp nhạc.");
+          fail("Không đọc được tệp trên máy. Hãy thêm lại tệp nhạc.", true);
       });
   }
 }
@@ -212,8 +315,9 @@ export function start(
   order = getIds(lib(), source),
 ) {
   if (!order.length) return;
+  unavailable.clear();
   const queue = random ? shuffle(order, id) : order.slice();
-  patch({ source, queue, random });
+  patch({ source, queue, random, focus: undefined, loop: lib().loopPlaylist });
   choose(id || queue[0]);
 }
 export function toggle() {
@@ -237,6 +341,11 @@ export function toggle() {
       patch({ loading: pendingPlay });
       return;
     }
+    if (p.waiting) {
+      pendingPlay = false;
+      patch({ loading: false, waiting: false });
+      return;
+    }
     if (p.playing || p.loading) {
       pendingPlay = false;
       yt?.pauseVideo();
@@ -249,8 +358,73 @@ export function toggle() {
   else if (audio.paused) playLocal();
   else audio.pause();
 }
+export function runFocus(
+  source: string,
+  label: string,
+  pool: string[],
+  options: FocusOptions,
+) {
+  const plan = planFocus(
+    pool.map((id) => lib().tracks[id]),
+    options.minutes * 60,
+    options.twice,
+    options.last,
+  );
+  if (plan.invalidEnd || !plan.ids.length) return false;
+  unavailable.clear();
+  const focus: FocusSession = { label, pool, plan, options, spent: 0 };
+  patch({ source, queue: plan.ids, focus, random: false, loop: false });
+  choose(plan.ids[0]);
+  return true;
+}
+export function endFocus(finished = false) {
+  const p = state();
+  if (!p.focus) return;
+  unload();
+  const source = getIds(lib(), p.source).length ? p.source : lib().view;
+  const queue = getIds(lib(), source);
+  patch({
+    focus: undefined,
+    loop: lib().loopPlaylist,
+    source,
+    queue,
+    current: queue.includes(p.current) ? p.current : queue[0] || "",
+    token: 0,
+  });
+  toast(
+    finished
+      ? "Đã hết nhạc cho phiên Focus. Nghỉ tay một chút nhé!"
+      : "Đã kết thúc phiên Focus",
+  );
+}
 export function advance(step: number) {
-  const { queue, current } = state();
+  const { queue, current, focus, time, round } = state();
+  if (focus) {
+    if (step < 0) {
+      const index = queue.indexOf(current);
+      choose(index > 0 ? queue[index - 1] : current);
+      return;
+    }
+    if (current === focus.options.last) {
+      endFocus(true);
+      return;
+    }
+    const next = replanFocus(
+      { ...focus, pool: focus.pool.filter((id) => !unavailable.has(id)) },
+      lib().tracks,
+      current,
+      round,
+      time,
+    );
+    if (!next.plan.ids.length) {
+      endFocus(true);
+      return;
+    }
+    patch({ focus: next, queue: next.plan.ids });
+    choose(next.plan.ids[0]);
+    toast("Đã xếp lại " + next.plan.ids.length + " bài cho thời gian còn lại");
+    return;
+  }
   if (!queue.length) return;
   const i = queue.indexOf(current);
   choose(
@@ -276,14 +450,14 @@ export function seek(seconds: number) {
   patch({ time });
 }
 function ended() {
-  const { current, round, loop, queue } = state();
+  const { current, round, loop, queue, focus } = state();
   const t = lib().tracks[current];
   if (!t) return;
   const inQueue = queue.includes(current);
   const action = inQueue
     ? afterEnd(
         round,
-        t.plays,
+        focus?.plan.plays[current] ?? t.plays,
         queue.indexOf(current) === queue.length - 1,
         loop,
       )
@@ -297,12 +471,17 @@ function ended() {
     patch({ round: action === "again" ? round + 1 : 1, time: 0 });
     if (t.video) {
       pendingPlay = true;
-      yt?.seekTo(0, true);
-      yt?.playVideo();
+      requestVideo?.(true);
     } else {
       audio.currentTime = 0;
       playLocal();
     }
+  } else if (focus) {
+    const next = queue
+      .slice(queue.indexOf(current) + 1)
+      .find((id) => lib().tracks[id]);
+    if (next) choose(next);
+    else endFocus(true);
   } else if (action === "next") advance(1);
   else {
     patch({ playing: false, loading: false, round: 1, time: 0 });
@@ -323,6 +502,10 @@ export function mute() {
   volume(lib().volume ? 0 : lastVolume);
 }
 export function randomize() {
+  if (state().focus) {
+    toast("Hàng đợi đang theo phiên Focus.");
+    return;
+  }
   const { random, queue, current, source } = state();
   let original = getIds(lib(), source);
   if (!original.includes(current) && current) original = [current, ...original];
@@ -333,14 +516,43 @@ export function randomize() {
   toast(random ? "Đã tắt phát ngẫu nhiên" : "Đã bật phát ngẫu nhiên");
 }
 export function repeat() {
+  if (state().focus) {
+    toast("Lượt phát đang theo phiên Focus.");
+    return;
+  }
   patch({ loop: !state().loop });
+  edit({ loopPlaylist: state().loop });
   toast(state().loop ? "Đã bật lặp cả danh sách" : "Đã tắt lặp cả danh sách");
 }
 export function closeVideo() {
+  if (state().focus) {
+    endFocus();
+    return;
+  }
   unload();
   patch({ token: 0 });
 }
+let sleepTimer: number | undefined;
+function checkSleep() {
+  const until = state().sleepUntil;
+  if (!until || Date.now() < until) return;
+  clearTimeout(sleepTimer);
+  patch({ sleepUntil: undefined });
+  pendingPlay = false;
+  if (ytReady) yt?.pauseVideo();
+  audio.pause();
+  patch({ playing: false, loading: false });
+  toast("Đã tạm dừng theo hẹn giờ");
+}
+export function setSleep(seconds: number) {
+  clearTimeout(sleepTimer);
+  patch({ sleepUntil: seconds > 0 ? Date.now() + seconds * 1000 : undefined });
+  if (seconds > 0) sleepTimer = window.setTimeout(checkSleep, seconds * 1000);
+  else toast("Đã tắt hẹn giờ");
+}
+document.addEventListener("visibilitychange", checkSleep);
 setInterval(() => {
+  checkSleep();
   if (!state().playing) return;
   const time = isLocal()
     ? audio.currentTime

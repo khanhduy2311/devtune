@@ -1,0 +1,112 @@
+.pip-toggle {
+  order: 1;
+  font: 600 11px var(--mono);
+  gap: 4px;
+  color: #d4c3ff;
+  background: #ffffff0e;
+  border: 1px solid #ffffff18;
+  border-radius: 6px;
+  padding: 4px 7px;
+}
+.pip-toggle:hover,
+.pip-return:hover {
+  background: var(--tint);
+  color: var(--accent);
+}
+.video header .close-video {
+  order: 2;
+}
+.video header .pip-toggle svg {
+  width: 13px;
+  height: 13px;
+}
+.pip-return {
+  width: 100%;
+  background: var(--soft);
+  border: 1px dashed color-mix(in srgb, var(--accent) 30%, var(--bg));
+  color: var(--accent);
+  font: 600 13px var(--mono);
+  border-radius: 14px;
+  min-height: 58px;
+  gap: 10px;
+}
+.float-app {
+  height: 100dvh;
+  min-height: 230px;
+  display: flex;
+  flex-direction: column;
+  --type: var(--mono);
+  background: #14141d;
+  --soft: #262039;
+  --tint: #332843;
+}
+.float-app .video {
+  border: 0;
+  border-radius: 0;
+  min-height: 230px;
+  flex: 1;
+}
+.float-app .embed {
+  min-height: 200px;
+  aspect-ratio: auto;
+  flex: 1;
+}
+.float-app .float-controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 54px;
+  padding: 6px 12px;
+}
+.float-controls .track-title {
+  flex: 1;
+  gap: 1px;
+  margin-right: 4px;
+}
+.float-controls .track-title strong {
+  font: 600 12px/1.4 var(--mono);
+}
+.float-controls .track-title small {
+  font-size: 11px;
+}
+.float-controls .float-toggle {
+  background: var(--accent);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: #191525;
+  flex: none;
+}
+.float-cover {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 10%, var(--tint), var(--bg) 85%);
+}
+.float-cover .art {
+  width: min(65dvh, 60vw);
+  border-radius: 12px;
+}
+@media (max-height: 285px) {
+  .float-app .float-controls {
+    display: none;
+  }
+}
+@media (max-height: 233px) {
+  .float-app .video header {
+    display: none;
+  }
+  .float-app,
+  .float-app .video {
+    min-height: 200px;
+  }
+}
+@media (max-width: 390px) {
+  .video header {
+    gap: 6px;
+  }
+  .video .window-dots {
+    margin-right: 2px;
+    gap: 4px;
+  }
+}

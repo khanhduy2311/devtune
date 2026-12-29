@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { FocusSession } from "./focus";
 import { lookupVideo } from "./youtube";
 import demo from "./demo.json";
 import album from "./test-playlist.json";
@@ -14,6 +15,8 @@ import {
 const ids = demo.map((t) => t.id);
 const select = (...positions: number[]) => positions.map((i) => ids[i]);
 const initial: Library = {
+  wallpaper: "neon",
+  loopPlaylist: true,
   tracks: Object.fromEntries(demo.map((t) => [t.id, t])),
   lists: [
     { id: "midnight", name: "Midnight Code", cover: 0, ids },
@@ -61,6 +64,9 @@ export const lib = useLib.getState,
 const l = lib(),
   first = getIds(l, l.view).length ? l.view : "library";
 type Player = {
+  focus?: FocusSession;
+  sleepUntil?: number;
+  waiting?: boolean;
   current: string;
   queue: string[];
   source: string;
@@ -81,7 +87,7 @@ export const usePlayer = create<Player>(() => ({
   round: 1,
   playing: false,
   loading: false,
-  loop: false,
+  loop: l.loopPlaylist,
   random: false,
   error: "",
   message: "",
@@ -104,7 +110,11 @@ useLib.subscribe((data, old) => {
   }
   const p = state();
   const ids = getIds(data, p.source);
-  if (p.source !== "history" && getIds(old, p.source).join() !== ids.join()) {
+  if (
+    !p.focus &&
+    p.source !== "history" &&
+    getIds(old, p.source).join() !== ids.join()
+  ) {
     const queue = p.random
       ? [
           ...p.queue.filter((id) => ids.includes(id)),
@@ -119,7 +129,12 @@ export function updateTrack(id: string, changes: Partial<Track>) {
   const tracks = lib().tracks;
   if (tracks[id])
     edit({ tracks: { ...tracks, [id]: { ...tracks[id], ...changes } } });
-  if (id === state().current && changes.plays && changes.plays < state().round)
+  if (
+    !state().focus &&
+    id === state().current &&
+    changes.plays &&
+    changes.plays < state().round
+  )
     patch({ round: changes.plays });
 }
 export function like(id: string) {

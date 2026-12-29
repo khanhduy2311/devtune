@@ -1,0 +1,230 @@
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  CloudRain,
+  Image,
+  SunMoon,
+  Building2,
+  Check,
+  Maximize2,
+  Minimize2,
+} from "lucide-react";
+import { edit, useLib, lib, usePlayer, state, toast } from "./store";
+import { wallpapers } from "./model";
+import { makeCity, skyAt } from "./city";
+import { themes } from "./ui";
+import { readLevels } from "./meter";
+import "./wallpaper.css";
+
+export function LiveScene({ cover, room }: { cover: number; room: boolean }) {
+  const mode = useLib((l) => l.wallpaper),
+    animated = useLib((l) => l.animated),
+    theme = useLib((l) => l.theme);
+  const ref = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const ctx = el?.getContext("2d", { alpha: false });
+    if (!ctx || !el || mode === "still") return;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let painter: ReturnType<typeof makeCity> | undefined;
+    let frame = 0,
+      visible = true,
+      last = 0,
+      elapsed = 0;
+    function redraw(now = performance.now()) {
+      frame = 0;
+      if (!visible || document.hidden || !painter) return;
+      const animate = animated && !reduced.matches;
+      if (animate) frame = requestAnimationFrame(redraw);
+      if (last && animate && now - last < 1000 / 28) return;
+      elapsed += animate && last ? Math.min(0.12, (now - last) / 1000) : 0;
+      last = now;
+      const p = state();
+      const playing = animate && p.playing && !p.loading;
+      const levels =
+        playing && !lib().tracks[p.current]?.video ? readLevels() : null;
+      painter(ctx!, elapsed, playing, levels?.[6] ?? 0.4);
+    }
+    function wake() {
+      cancelAnimationFrame(frame);
+      last = 0;
+      redraw();
+    }
+    let sky = skyAt(new Date().getHours(), mode, cover);
+    function resize() {
+      const width = el!.clientWidth,
+        height = el!.clientHeight;
+      if (!width || !height) return;
+      // Limit expensive fills on a 4K second display while keeping the pixels crisp.
+      const size = Math.max(1.65, width / 780, height / 430);
+      el!.width = Math.round(width / size);
+      el!.height = Math.round(height / size);
+      ctx!.imageSmoothingEnabled = false;
+      const hour = new Date().getHours();
+      sky = skyAt(hour, mode, cover);
+      el!.dataset.sky = sky;
+      painter = makeCity(
+        el!.width,
+        el!.height,
+        mode,
+        cover,
+        hour,
+        themes[theme],
+      );
+      wake();
+    }
+    const ro = new ResizeObserver(resize);
+    const io = new IntersectionObserver((entries) => {
+      visible = entries[0].isIntersecting;
+      wake();
+    });
+    ro.observe(el);
+    io.observe(el);
+    const clockTimer =
+      mode === "auto"
+        ? setInterval(() => {
+            if (skyAt(new Date().getHours(), mode, cover) !== sky) resize();
+          }, 30000)
+        : undefined;
+    document.addEventListener("visibilitychange", wake);
+    reduced.addEventListener("change", wake);
+    resize();
+    return () => {
+      cancelAnimationFrame(frame);
+      ro.disconnect();
+      io.disconnect();
+      clearInterval(clockTimer);
+      document.removeEventListener("visibilitychange", wake);
+      reduced.removeEventListener("change", wake);
+    };
+  }, [mode, theme, animated, cover, room]);
+  return mode === "still" ? null : (
+    <canvas className="city" ref={ref} data-mode={mode} aria-hidden />
+  );
+}
+
+const scenes = [
+  ["Thành phố neon", Building2],
+  ["Mưa đêm", CloudRain],
+  ["Theo giờ", SunMoon],
+  ["Ảnh tĩnh", Image],
+] as const;
+export function SceneSettings() {
+  const selected = useLib((l) => l.wallpaper);
+  return (
+    <>
+      <h3>
+        Hình nền <kbd>F</kbd>
+      </h3>
+      <div className="scene-options" role="group" aria-label="Hình nền">
+        {wallpapers.map((mode, i) => {
+          const [name, Icon] = scenes[i];
+          return (
+            <button
+              type="button"
+              key={mode}
+              aria-pressed={mode === selected}
+              onClick={() => edit({ wallpaper: mode })}
+            >
+              <Icon size={17} />
+              {name}
+              {mode === selected && <Check size={14} />}
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+export function useRoom() {
+  const [room, set] = useState(false);
+  function toggle() {
+    if (room) {
+      set(false);
+      if (document.fullscreenElement)
+        void document.exitFullscreen().catch(() => {});
+    } else {
+      set(true);
+      if (!document.fullscreenElement && document.fullscreenEnabled)
+        void document.documentElement
+          .requestFullscreen()
+          .catch(() => toast("Đã mở toàn màn hình trong tab."));
+    }
+  }
+  useEffect(() => {
+    const change = () => {
+      if (!document.fullscreenElement) set(false);
+    };
+    const press = (e: KeyboardEvent) => {
+      if (
+        e.repeat ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        document.querySelector("dialog[open]") ||
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement
+      )
+        return;
+      if (e.key.toLowerCase() === "f" || (e.key === "Escape" && room)) {
+        e.preventDefault();
+        toggle();
+      }
+    };
+    document.addEventListener("fullscreenchange", change);
+    window.addEventListener("keydown", press);
+    return () => {
+      document.removeEventListener("fullscreenchange", change);
+      window.removeEventListener("keydown", press);
+    };
+  }, [room]);
+  return { room, toggle };
+}
+export function RoomButton({
+  room,
+  toggle,
+}: {
+  room: boolean;
+  toggle: () => void;
+}) {
+  const label = room ? "Thoát toàn màn hình" : "Toàn màn hình";
+  return (
+    <button
+      type="button"
+      className="room-toggle"
+      title={label + " · F"}
+      aria-label={label}
+      aria-pressed={room}
+      onClick={toggle}
+    >
+      {room ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+    </button>
+  );
+}
+export function RoomInfo() {
+  const [now, set] = useState(() => new Date());
+  const current = usePlayer((p) => p.current),
+    session = usePlayer((p) => p.focus),
+    playing = usePlayer((p) => p.playing);
+  const track = useLib((l) => l.tracks[current]);
+  useEffect(() => {
+    const timer = setInterval(() => set(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const clock = now.toLocaleTimeString("vi-VN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+  return (
+    <div className="room-info">
+      <div>
+        <span>&gt;_</span>{" "}
+        {session ? "Focus" : playing ? "Đang phát" : "DevTune"}
+      </div>
+      <time>{clock}</time>
+      <strong>{track?.title ?? "Chưa chọn bài hát"}</strong>
+      <small>{track?.author}</small>
+    </div>
+  );
+}

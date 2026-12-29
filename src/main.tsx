@@ -10,7 +10,6 @@ import {
   Library,
   Heart,
   History,
-  Search,
   Plus,
   Keyboard,
   Settings2,
@@ -43,6 +42,7 @@ import {
   RefreshCw,
   FileMusic,
   LoaderCircle,
+  Timer,
 } from "lucide-react";
 import "@fontsource-variable/jetbrains-mono";
 import "@fontsource-variable/inter";
@@ -65,7 +65,6 @@ import {
   clock,
   link,
   getIds,
-  norm,
   reorder,
   readVideos,
   playlistTime,
@@ -83,8 +82,22 @@ import {
   styleVar,
   themes,
 } from "./ui";
-import { Player, Queue, Video } from "./Player";
+import { Player, Queue } from "./Player";
+import { FloatingPlayer } from "./FloatingPlayer";
 import { WaveOptions } from "./Waveform";
+import { FocusBar, FocusDialog } from "./FocusMode";
+import {
+  LiveScene,
+  RoomInfo,
+  RoomButton,
+  SceneSettings,
+  useRoom,
+} from "./Wallpaper";
+import {
+  MusicTerminal,
+  SleepBadge,
+  type TerminalHandle,
+} from "./MusicTerminal";
 import "./style.css";
 import "./responsive.css";
 import "./stage.css";
@@ -100,13 +113,14 @@ const sortNames = [
   "Số lần phát",
 ];
 const shortcuts = [
-  ["Tìm kiếm", "Ctrl K"],
+  ["Tìm kiếm và Music Terminal", "Ctrl K"],
   ["Phát / Tạm dừng", "Space"],
   ["Tua 5 giây", "← →"],
   ["Bài trước / tiếp theo", "Shift ← →"],
   ["Âm lượng", "↑ ↓"],
   ["Bật / tắt tiếng", "M"],
   ["Đổi kiểu sóng âm", "W"],
+  ["Toàn màn hình", "F"],
   ["Đóng cửa sổ", "Esc"],
 ];
 function App() {
@@ -116,14 +130,14 @@ function App() {
     current = usePlayer((p) => p.current),
     playing = usePlayer((p) => p.playing),
     message = usePlayer((p) => p.message),
-    source = usePlayer((p) => p.source);
+    source = usePlayer((p) => p.source),
+    focusing = usePlayer((p) => !!p.focus);
   const [text, setText] = useState(""),
-    [query, setQuery] = useState(""),
     [modal, show] = useState(""),
     [target, setTarget] = useState(""),
     [drawer, setDrawer] = useState(false),
     [sort, setSort] = useState(0);
-  const search = useRef<HTMLInputElement>(null),
+  const search = useRef<TerminalHandle>(null),
     scroll = useRef<HTMLElement>(null);
   const files = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
@@ -168,6 +182,10 @@ function App() {
     else url.searchParams.delete("playlist");
     if (url.href !== location.href) window.history.replaceState(null, "", url);
   }, [view, l.installedPlaylists]);
+  const { room, toggle: toggleRoom } = useRoom();
+  useLayoutEffect(() => {
+    scroll.current?.scrollTo(0, 0);
+  }, [room]);
   function close() {
     show("");
   }
@@ -176,7 +194,7 @@ function App() {
     setDrawer(false);
     setSort(0);
     setText("");
-    setQuery("");
+    search.current?.reset();
     close();
     scroll.current?.scrollTo(0, 0);
   }
@@ -239,13 +257,12 @@ function App() {
         // Focus before the next keystroke. An open modal keeps the page inert
         // until React has removed it, so defer only in that case.
         if (document.querySelector("dialog[open]"))
-          requestAnimationFrame(() => search.current?.focus());
-        else search.current?.focus();
+          requestAnimationFrame(() => search.current?.activate());
+        else search.current?.activate();
       }
       if (e.key === "Escape") {
-        setQuery("");
+        search.current?.reset();
         setDrawer(false);
-        search.current?.blur();
       }
     };
     window.addEventListener("keydown", key);
@@ -265,7 +282,7 @@ function App() {
     const row = button.closest<HTMLElement>(".song");
     const id = ids[index];
     edit(changes);
-    if (source === view && !state().random)
+    if (!state().focus && source === view && !state().random)
       patch({ queue: getIds(lib(), view) });
     setSort(0);
     announce(
@@ -325,30 +342,11 @@ function App() {
         lists: lists.map((p) => ({ ...p, ids: without(p.ids) })),
       });
     }
-    if (source === view) patch({ queue: without(state().queue) });
+    if (!state().focus && source === view)
+      patch({ queue: without(state().queue) });
     close();
     toast("Đã xóa khỏi " + title);
   }
-  const found = Object.values(tracks).filter((t) =>
-    norm(t.title + " " + t.author).includes(norm(query.trim())),
-  );
-  const foundLists = lists.filter((p) =>
-    norm(p.name).includes(norm(query.trim())),
-  );
-  const result = (t: Track) => (
-    <button
-      className="result"
-      key={t.id}
-      onClick={() => {
-        setQuery("");
-        start("library", t.id);
-      }}
-    >
-      <Cover track={t} />
-      <TrackTitle track={t} />
-      <Play size={15} />
-    </button>
-  );
   const modalBox = (name: string, body: ReactNode) => (
     <Modal title={name} close={close}>
       {body}
@@ -358,6 +356,7 @@ function App() {
     <div
       className={
         "app " +
+        (room ? "room " : "") +
         (l.mono ? "mono " : "") +
         (l.animated ? "motion " : "") +
         (playing ? "playing " : "") +
@@ -441,59 +440,15 @@ function App() {
           >
             <PanelLeft />
           </button>
-          <div
-            className="search"
-            onBlur={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget)) setQuery("");
-            }}
-          >
-            <Search size={18} />
-            <input
-              ref={search}
-              placeholder="Tìm bài hát, playlist..."
-              aria-label="Tìm kiếm"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && query.trim()) {
-                  if (found[0]) start("library", found[0].id);
-                  else if (foundLists[0]) navigate(foundLists[0].id);
-                  setQuery("");
-                  search.current?.blur();
-                }
-              }}
-            />
-            {query ? (
-              <button
-                className="icon"
-                aria-label="Xóa tìm kiếm"
-                onClick={() => setQuery("")}
-              >
-                <X size={16} />
-              </button>
-            ) : (
-              <kbd onClick={() => search.current?.focus()}>Ctrl K</kbd>
-            )}
-            {query.trim() && (
-              <div className="results" onMouseDown={(e) => e.preventDefault()}>
-                {foundLists.map((p) => (
-                  <button
-                    className="result"
-                    key={p.id}
-                    onClick={() => navigate(p.id)}
-                  >
-                    <Cover n={p.cover} />
-                    {p.name}
-                    <small>Playlist</small>
-                  </button>
-                ))}
-                {found.map(result)}
-                {!found.length && !foundLists.length && (
-                  <p>Không tìm thấy kết quả.</p>
-                )}
-              </div>
-            )}
-          </div>
+          <MusicTerminal
+            ref={search}
+            open={open}
+            navigate={navigate}
+            title={title}
+            ids={ids}
+            room={toggleRoom}
+          />
+          <SleepBadge />
           <button className="customize" onClick={() => open("settings")}>
             <Palette size={18} />
             Tùy chỉnh
@@ -512,6 +467,9 @@ function App() {
           <div className="content">
             <div className="stage">
               <section className={"hero scene" + (list?.cover ?? 0)}>
+                <LiveScene room={room} cover={list?.cover ?? 0} />
+                <RoomButton room={room} toggle={toggleRoom} />
+                {room && <RoomInfo />}
                 <div className="eyebrow">
                   <Terminal size={17} strokeWidth={2.5} />
                   {list ? "Playlist" : "Bộ sưu tập"}
@@ -561,7 +519,9 @@ function App() {
                     className="primary"
                     disabled={!ids.length}
                     onClick={() =>
-                      isPlaying ? toggle() : start(view, undefined, false, ids)
+                      isPlaying || (focusing && source === view)
+                        ? toggle()
+                        : start(view, undefined, false, ids)
                     }
                   >
                     {isPlaying ? (
@@ -569,7 +529,22 @@ function App() {
                     ) : (
                       <Play size={16} fill="currentColor" />
                     )}
-                    {isPlaying ? "Tạm dừng" : "Phát tất cả"}
+                    {isPlaying
+                      ? "Tạm dừng"
+                      : focusing && source === view
+                        ? "Tiếp tục"
+                        : "Phát tất cả"}
+                  </button>
+                  <button
+                    type="button"
+                    className="circle focus-open"
+                    title="Focus Mode"
+                    aria-label="Focus Mode"
+                    disabled={!ids.length}
+                    onClick={() => open("focus")}
+                  >
+                    <Timer size={17} />
+                    <span>Focus</span>
                   </button>
                   <button
                     className="circle"
@@ -588,8 +563,9 @@ function App() {
                   </button>
                 </div>
               </section>
-              {showVideo && <Video t={tracks[current]} token={token} />}
+              <FloatingPlayer t={tracks[current]} token={token} />
             </div>
+            {focusing && <FocusBar queue={() => open("queue")} />}
             {(list || view === "library") && (
               <form
                 className="add"
@@ -846,13 +822,20 @@ function App() {
           </div>
         </article>
       </main>
-      <Player queue={() => open("queue")} />
+      <Player queue={() => open("queue")} room={room} />
       {message && (
         <div className="toast" role="status">
           {message}
         </div>
       )}
-      {modal === "queue" && modalBox("Hàng đợi", <Queue close={close} />)}
+      {modal === "focus" && (
+        <FocusDialog source={view} title={title} ids={ids} close={close} />
+      )}
+      {modal === "queue" &&
+        modalBox(
+          focusing ? "Hàng đợi Focus" : "Hàng đợi",
+          <Queue close={close} />,
+        )}
       {modal === "keys" &&
         modalBox(
           "Phím tắt",
@@ -875,7 +858,14 @@ function App() {
                   style={{ background: color }}
                   key={color}
                   aria-label={
-                    ["Tím", "Xanh bạc hà", "Hồng", "Xanh biển", "Cam"][i]
+                    [
+                      "Tím",
+                      "Xanh bạc hà",
+                      "Hồng",
+                      "Xanh biển",
+                      "Cam",
+                      "Cyberpunk",
+                    ][i]
                   }
                   onClick={() => edit({ theme: i })}
                 >
@@ -883,6 +873,16 @@ function App() {
                 </button>
               ))}
             </div>
+            <SceneSettings />
+            <button
+              className="option"
+              onClick={() => {
+                close();
+                toggleRoom();
+              }}
+            >
+              Mở toàn màn hình <kbd>F</kbd>
+            </button>
             <WaveOptions />
             <label className="option">
               Phông chữ lập trình
@@ -893,7 +893,7 @@ function App() {
               />
             </label>
             <label className="option">
-              Chuyển động sóng âm
+              Chuyển động sóng âm và hình nền
               <input
                 type="checkbox"
                 checked={l.animated}

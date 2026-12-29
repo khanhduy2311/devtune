@@ -1,26 +1,31 @@
-let api: Promise<void> | undefined;
-export function loadApi() {
-  if (window.YT?.Player) return Promise.resolve();
-  if (!api)
-    api = new Promise<void>((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = "https://www.youtube.com/iframe_api";
-      const timer = window.setTimeout(() => reject(new Error()), 12000);
-      Object.assign(window, {
-        onYouTubeIframeAPIReady: () => {
-          clearTimeout(timer);
-          resolve();
-        },
-      });
-      script.onerror = () => {
+const apis = new WeakMap<Window, Promise<void>>();
+export function loadApi(host: Window & typeof globalThis = window) {
+  if (host.YT?.Player) return Promise.resolve();
+  const known = apis.get(host);
+  if (known) return known;
+  const api = new Promise<void>((resolve, reject) => {
+    const script = host.document.createElement("script");
+    script.src = "https://www.youtube.com/iframe_api";
+    const timer = window.setTimeout(
+      () => reject(new Error("YouTube timeout")),
+      12000,
+    );
+    Object.assign(host, {
+      onYouTubeIframeAPIReady: () => {
         clearTimeout(timer);
-        reject(new Error());
-      };
-      document.head.append(script);
-    }).catch((e) => {
-      api = undefined;
-      throw e;
+        resolve();
+      },
     });
+    script.onerror = () => {
+      clearTimeout(timer);
+      reject(new Error("YouTube unavailable"));
+    };
+    host.document.head.append(script);
+  }).catch((e) => {
+    apis.delete(host);
+    throw e;
+  });
+  apis.set(host, api);
   return api;
 }
 

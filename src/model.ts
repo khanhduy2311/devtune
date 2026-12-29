@@ -15,7 +15,11 @@ export type Track = {
 export type List = { id: string; name: string; cover: number; ids: string[] };
 export const waveStyles = ["bars", "ribbon", "pixel"] as const;
 export type WaveStyle = (typeof waveStyles)[number];
+export const wallpapers = ["neon", "rain", "auto", "still"] as const;
+export type Wallpaper = (typeof wallpapers)[number];
 export type Library = {
+  wallpaper: Wallpaper;
+  loopPlaylist: boolean;
   tracks: Record<string, Track>;
   lists: List[];
   /** Published slug to local playlist ID. Keep the marker even after deletion. */

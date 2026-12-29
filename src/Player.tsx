@@ -15,6 +15,7 @@ import {
   LoaderCircle,
   X,
   ExternalLink,
+  PictureInPicture2,
 } from "lucide-react";
 import { useLib, usePlayer, lib, state } from "./store";
 import { link, type Track } from "./model";
@@ -27,17 +28,30 @@ import {
   randomize,
   repeat,
   mountVideo,
+  loadCurrentVideo,
   closeVideo,
   choose,
 } from "./playback";
 import { Cover, Favorite, TrackTitle, styleVar, Equalizer } from "./ui";
 import { Timeline, nextWaveStyle } from "./Waveform";
-export function Video({ t, token }: { t: Track; token: number }) {
+export function Video({
+  t,
+  token,
+  float,
+  floating,
+}: {
+  t: Track;
+  token: number;
+  float?: () => void;
+  floating?: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const loading = usePlayer((p) => p.loading),
     playing = usePlayer((p) => p.playing);
   const error = usePlayer((p) => p.error);
-  useEffect(() => mountVideo(ref.current!, t.video!, token), [t.video, token]);
+  const waiting = usePlayer((p) => p.waiting);
+  useEffect(() => mountVideo(ref.current!), []);
+  useEffect(() => loadCurrentVideo(), [t.video, token]);
   return (
     <section className="video" aria-label="Trình phát YouTube">
       <header>
@@ -59,15 +73,31 @@ export function Video({ t, token }: { t: Track; token: number }) {
         ) : playing ? (
           <Equalizer />
         ) : null}
-        <button
-          className="icon"
-          title="Đóng và dừng video"
-          onClick={closeVideo}
-        >
-          <X />
-        </button>
+        {!floating && (
+          <button
+            className="icon close-video"
+            title="Đóng và dừng video"
+            onClick={closeVideo}
+          >
+            <X />
+          </button>
+        )}
+        {float && (
+          <button
+            className="pip-toggle"
+            onClick={float}
+            title="Mở trình phát nổi để xem khi chuyển tab"
+            aria-label="Mở trình phát nổi"
+          >
+            <PictureInPicture2 size={14} />
+            Nổi
+          </button>
+        )}
       </header>
       <div ref={ref} className="embed" />
+      {waiting && (
+        <div className="error">Đưa video vào tầm nhìn để tiếp tục phát.</div>
+      )}
       {error && (
         <div className="error">
           {error} <button onClick={toggle}>Thử lại</button>
@@ -76,16 +106,18 @@ export function Video({ t, token }: { t: Track; token: number }) {
     </section>
   );
 }
-export function Player({ queue }: { queue: () => void }) {
+export function Player({ queue, room }: { queue: () => void; room: boolean }) {
   const { current, random, loop, loading, playing, round, error } =
     usePlayerWithoutTime();
   const t = useLib((l) => l.tracks[current]);
   const v = useLib((l) => l.volume);
+  const focus = usePlayer((p) => p.focus);
+  const plays = focus?.plan.plays[current] ?? t?.plays ?? 1;
   const [big, setBig] = useState(false);
-  const expanded = big && !!t && !t.video;
+  const expanded = big && !room && !!t && !t.video;
   useEffect(() => {
-    if (!t || t.video) setBig(false);
-  }, [t?.id]);
+    if (!t || t.video || room) setBig(false);
+  }, [t?.id, room]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.altKey || e.metaKey) return;
@@ -148,6 +180,7 @@ export function Player({ queue }: { queue: () => void }) {
                   t.video ? "Đến trình phát YouTube" : "Mở rộng trình phát"
                 }
                 onClick={() => {
+                  if (room) return;
                   if (!t.video) setBig(!big);
                   else if (state().token)
                     document
@@ -160,9 +193,9 @@ export function Player({ queue }: { queue: () => void }) {
                 <TrackTitle track={t} />
               </button>
               <Favorite id={current} />
-              {t.plays > 1 && (
+              {plays > 1 && (
                 <small className="round" title="Lượt phát hiện tại">
-                  {round}/{t.plays}
+                  {round}/{plays}
                 </small>
               )}
             </>
@@ -176,6 +209,7 @@ export function Player({ queue }: { queue: () => void }) {
               className={"icon extra " + (random ? "active" : "")}
               title="Phát ngẫu nhiên"
               aria-pressed={random}
+              disabled={!!focus}
               onClick={randomize}
             >
               <Shuffle size={18} />
@@ -212,6 +246,7 @@ export function Player({ queue }: { queue: () => void }) {
               className={"icon extra " + (loop ? "active" : "")}
               title="Lặp cả danh sách"
               aria-pressed={loop}
+              disabled={!!focus}
               onClick={repeat}
             >
               <Repeat2 size={20} />
@@ -269,24 +304,32 @@ export function Queue({ close }: { close: () => void }) {
   const queue = usePlayer((s) => s.queue),
     current = usePlayer((s) => s.current);
   const tracks = useLib((l) => l.tracks);
+  const focus = usePlayer((p) => p.focus);
   return (
     <>
-      <div className="queue-tools">
-        <button
-          onClick={randomize}
-          className={usePlayer((p) => p.random) ? "active" : ""}
-        >
-          <Shuffle />
-          Ngẫu nhiên
-        </button>
-        <button
-          onClick={repeat}
-          className={usePlayer((p) => p.loop) ? "active" : ""}
-        >
-          <Repeat2 />
-          Lặp danh sách
-        </button>
-      </div>
+      {focus ? (
+        <p>
+          {focus.label} · {focus.options.minutes} phút · Thứ tự riêng cho phiên
+          này
+        </p>
+      ) : (
+        <div className="queue-tools">
+          <button
+            onClick={randomize}
+            className={usePlayer((p) => p.random) ? "active" : ""}
+          >
+            <Shuffle />
+            Ngẫu nhiên
+          </button>
+          <button
+            onClick={repeat}
+            className={usePlayer((p) => p.loop) ? "active" : ""}
+          >
+            <Repeat2 />
+            Lặp danh sách
+          </button>
+        </div>
+      )}
       {queue.length === 0 && <p>Hàng đợi đang trống.</p>}
       {queue.map(
         (id) =>
@@ -301,6 +344,7 @@ export function Queue({ close }: { close: () => void }) {
             >
               <Cover track={tracks[id]} />
               <TrackTitle track={tracks[id]} />
+              {focus && focus.plan.plays[id] > 1 && <small>2×</small>}
               {id === current ? <Equalizer /> : <Play size={15} />}
             </button>
           ),

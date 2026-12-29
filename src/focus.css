@@ -1,0 +1,347 @@
+.hero-actions .focus-open {
+  width: auto;
+  padding-inline: 16px;
+  border-radius: 22px;
+  gap: 6px;
+  font: 600 13px var(--mono);
+  background: #20143596;
+}
+@container (max-width:950px) {
+  .with-video .hero-actions .focus-open {
+    padding: 0;
+    width: 41px;
+  }
+  .with-video .hero-actions .focus-open span {
+    display: none;
+  }
+}
+@container (max-width:725px) {
+  .with-video .hero-actions .focus-open {
+    width: 32px;
+  }
+}
+@container (max-width:420px) {
+  .hero-actions .focus-open {
+    padding: 0;
+    width: 41px;
+  }
+  .hero-actions .focus-open span {
+    display: none;
+  }
+}
+@media (max-width: 355px) {
+  .hero-actions {
+    gap: 6px;
+  }
+  .hero-actions .circle {
+    width: 36px;
+    height: 36px;
+  }
+  .hero-actions .primary {
+    height: 36px;
+    padding-inline: 12px;
+  }
+}
+dialog:has(.focus-form) {
+  width: min(542px, 94vw);
+  background: #16161f;
+  max-height: 92dvh;
+}
+.focus-preview {
+  padding: 16px 18px;
+  background:
+    linear-gradient(90deg, #14122d 0%, #191435db 34%, transparent 76%),
+    url("/midnight.png") 72% 44% / cover;
+  border-radius: 11px;
+  font: 500 12px var(--mono);
+  color: #e3dbf9;
+}
+.focus-source,
+.focus-total,
+.focus-total span,
+.focus-plan b,
+.focus-rules,
+.focus-rules label,
+.focus-durations,
+.focus-durations label,
+.focus-bar,
+.focus-clock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.focus-source > span,
+.focus-plan li span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.focus-source svg {
+  color: var(--accent);
+}
+.focus-total {
+  margin: 5px 0 4px;
+  gap: 15px;
+}
+.focus-total strong {
+  font: 700 36px/1.15 var(--mono);
+  letter-spacing: -2px;
+  color: #fff;
+}
+.focus-total span {
+  font-size: 11px;
+  gap: 4px;
+  background: #372950;
+  color: #e9ccff;
+  padding: 4px 7px;
+  border-radius: 6px;
+}
+.focus-total .exact {
+  background: #193439;
+  color: #92f7d8;
+}
+.focus-durations {
+  font: 600 13px var(--mono);
+  background: #22222e;
+  border-radius: 10px;
+  padding: 4px;
+  gap: 4px;
+  margin: 15px 0 12px;
+}
+.focus-durations button {
+  height: 35px;
+  flex: 1;
+  border-radius: 7px;
+  gap: 2px;
+  color: #c4bfd4;
+}
+.focus-durations button:hover {
+  background: #ffffff0a;
+}
+.focus-durations button[aria-pressed="true"] {
+  background: var(--accent);
+  color: #201932;
+}
+.focus-durations label {
+  font:
+    500 12px "Inter Variable",
+    sans-serif;
+  color: #ccc7df;
+  gap: 5px;
+  margin: 0 8px;
+}
+.focus-durations input {
+  width: 51px;
+  padding: 6px 3px;
+  background: #12121b;
+  text-align: center;
+  color: #fff;
+  border: 1px solid #42424e;
+  border-radius: 6px;
+  font: 600 13px var(--mono);
+}
+.focus-durations input:focus,
+.focus-last select:focus {
+  outline: 1px solid var(--accent);
+}
+.focus-rules {
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 11px;
+  font:
+    500 13px "Inter Variable",
+    sans-serif;
+}
+.focus-rules input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  cursor: pointer;
+}
+.focus-last {
+  flex: 1;
+  min-width: 180px;
+  max-width: 295px;
+  white-space: nowrap;
+}
+.focus-last svg,
+.focus-plan b,
+.focus-plan li > svg {
+  color: var(--accent);
+}
+.focus-last select {
+  font: inherit;
+  color: #eeeef8;
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  flex: 1;
+  background: #22222e;
+  border: 1px solid #363646;
+  padding: 8px 6px;
+  border-radius: 8px;
+}
+.focus-strip {
+  height: 4px;
+  display: flex;
+  gap: 3px;
+  overflow: hidden;
+  border-radius: 4px;
+  margin: 14px 0 10px;
+  background: #292938;
+}
+.focus-plan ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-height: min(33dvh, 266px);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.focus-plan li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid #ffffff0d;
+  min-height: 41px;
+  padding: 6px 1px;
+  font: 500 12px var(--type);
+}
+.focus-plan li > i {
+  width: 4px;
+  height: 16px;
+  border-radius: 3px;
+  flex: none;
+}
+.focus-plan li .art {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+.focus-plan li span:not(.art) {
+  flex: 1;
+}
+.focus-plan time {
+  font: 500 12px var(--mono);
+  color: #bbbacc;
+}
+.focus-plan b {
+  font: 600 12px var(--mono);
+  gap: 4px;
+}
+.focus-form .focus-note {
+  font-size: 12px;
+  margin: 11px 0 0;
+  line-height: 1.5;
+}
+.focus-bar {
+  border: 1px solid color-mix(in srgb, var(--accent) 27%, var(--side));
+  background: var(--soft);
+  padding: 6px 10px 6px 15px;
+  gap: 8px;
+  border-radius: 10px;
+  margin: 12px 0;
+}
+.focus-bar progress {
+  flex: 1;
+  min-width: 18px;
+  width: 100%;
+  height: 5px;
+  margin-inline: 9px;
+  border-radius: 5px;
+  overflow: hidden;
+  appearance: none;
+  background: #ffffff22;
+  border: none;
+}
+.focus-bar progress::-webkit-progress-bar {
+  background: transparent;
+}
+.focus-bar progress::-webkit-progress-value {
+  background: var(--accent);
+}
+.focus-bar progress::-moz-progress-bar {
+  background: var(--accent);
+}
+.focus-clock {
+  font: 600 13px var(--mono);
+  color: var(--accent);
+  white-space: nowrap;
+  height: 32px;
+}
+.focus-clock span {
+  color: white;
+}
+.focus-clock small {
+  font:
+    500 12px "Inter Variable",
+    sans-serif;
+  color: #c1bdd3;
+}
+.focus-bar .icon {
+  color: var(--accent);
+}
+.focus-bar .end-focus {
+  color: #f1abc0;
+}
+.focus-bar + .add {
+  margin-top: 12px;
+}
+@media (max-width: 565px) {
+  dialog:has(.focus-form) section {
+    padding: 15px 14px;
+  }
+  .focus-durations label {
+    margin: 0 4px;
+  }
+  .focus-durations button {
+    font-size: 12px;
+  }
+  .focus-last {
+    max-width: none;
+    flex-basis: 100%;
+  }
+  .focus-rules {
+    gap: 10px;
+  }
+  .focus-rules input {
+    height: 18px;
+    width: 18px;
+  }
+  .focus-bar {
+    gap: 3px;
+    padding: 6px 5px 6px 10px;
+  }
+  .focus-clock {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .focus-clock small,
+  .focus-clock svg:last-child {
+    display: none;
+  }
+  .focus-bar progress {
+    margin-inline: 6px;
+  }
+  .focus-preview {
+    padding: 12px 14px;
+  }
+  .focus-total strong {
+    font-size: 30px;
+  }
+  .focus-total {
+    gap: 8px;
+  }
+}
+@media (max-width: 360px) {
+  .focus-durations button span {
+    display: none;
+  }
+  .focus-durations input {
+    width: 43px;
+  }
+  .focus-bar > button[title="Hàng đợi Focus"] {
+    display: none;
+  }
+}

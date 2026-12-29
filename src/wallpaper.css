@@ -1,0 +1,304 @@
+.hero .city {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+  z-index: -2;
+}
+.app .hero:has(.city)::before {
+  display: none;
+}
+.app .hero:has(.city)::after {
+  background: linear-gradient(
+    90deg,
+    #110c24f2,
+    #120e2ac9 24%,
+    #180d305e 48%,
+    transparent 72%
+  );
+  z-index: -1;
+}
+.app .hero .room-toggle {
+  width: 33px;
+  height: 33px;
+  border-radius: 9px;
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-content: center;
+  z-index: 2;
+  color: #f9f4ff;
+  background: #0c0d20a1;
+  border: 1px solid #ffffff3a;
+  backdrop-filter: blur(9px);
+}
+.app .hero .room-toggle:hover {
+  background: #363058;
+}
+.scene-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+.scene-options button {
+  justify-content: flex-start;
+  text-align: left;
+  padding: 10px;
+  border: 1px solid #383843;
+  border-radius: 9px;
+  font-size: 12.5px;
+  background: #15151e;
+}
+.scene-options button[aria-pressed="true"] {
+  background: var(--soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.scene-options button svg:nth-child(2) {
+  margin-left: auto;
+}
+dialog h3:has(+ .scene-options) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+@container (max-width:650px) {
+  .app .hero .room-toggle {
+    width: 30px;
+    height: 30px;
+    top: 9px;
+    right: 9px;
+  }
+  .app .hero:has(.city)::after {
+    background:
+      linear-gradient(90deg, #14122adb 0%, #15122b9e 45%, #1c11352e 75%),
+      linear-gradient(0deg, #0b08297a, transparent 60%);
+  }
+}
+@container (max-width:725px) {
+  .app.with-video:not(.room) .hero .room-toggle {
+    display: none;
+  }
+}
+.app.room {
+  --side-w: 0px;
+  --bar: 116px;
+  --gutter: 0px;
+  background: #0d0b1c;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) var(--bar);
+}
+.app.room .sidebar,
+.app.room .scrim,
+.app.room .top,
+.room .content > .table,
+.room .content > .add,
+.room .hero > .eyebrow,
+.room .hero > .hero-actions,
+.room .hero > h1,
+.room .hero > .stats,
+.room .player .expand,
+.room .content > .empty {
+  display: none;
+}
+.app.room main {
+  grid-column: 2;
+  grid-row: 1;
+  min-height: 0;
+}
+.room article {
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+.room .content {
+  width: 100%;
+  max-width: none;
+  flex: 1;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.app.room .stage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 240px;
+  gap: 0;
+  position: relative;
+}
+.app.room .stage .hero {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  flex: 1;
+  border: 0;
+  border-radius: 0;
+  min-height: 240px;
+  padding: 5vw;
+}
+.app.room .hero .room-toggle {
+  position: absolute;
+  top: 22px;
+  right: 22px;
+  width: 41px;
+  height: 41px;
+}
+.app.room .stage > .video,
+.app.room .pip-return {
+  position: absolute;
+  left: 5vw;
+  bottom: 5%;
+  width: clamp(358px, 32vw, 540px);
+  box-shadow: 0 16px 54px #04061782;
+}
+.app.room.with-video .stage .hero {
+  justify-content: flex-start;
+  padding-top: clamp(16px, 6vh, 72px);
+}
+.room-info {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  color: #fff;
+  font: 600 14px var(--mono);
+  text-shadow: 0 3px 9px #07072070;
+  max-width: 48vw;
+}
+.room-info > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #ded0ff;
+}
+.room-info > div span {
+  color: var(--accent);
+}
+.room-info time {
+  font: 650 clamp(56px, 9vw, 144px)/1.22 var(--mono);
+  letter-spacing: -0.08em;
+  margin: -3px 0 8px -4px;
+  font-variant-numeric: tabular-nums;
+}
+.room-info strong {
+  font: 600 clamp(15px, 1.7vw, 27px)/1.4 var(--type);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.room-info small {
+  font: 500 clamp(12px, 1vw, 16px)/1.45 var(--type);
+  color: #ded6ed;
+  margin-top: 7px;
+}
+.room.with-video .room-info time {
+  font-size: clamp(44px, min(6.5vw, 10vh), 99px);
+}
+.room.with-video .room-info strong {
+  -webkit-line-clamp: 1;
+}
+.room .focus-bar {
+  position: absolute;
+  right: 4vw;
+  bottom: 5%;
+  margin: 0;
+  border-radius: 12px;
+  background: #151226e8;
+  max-width: 44vw;
+  width: 385px;
+}
+.room .player {
+  background: linear-gradient(#121027, #11111c);
+  border-color: #ffffff17;
+}
+.room .player .wave {
+  height: 46px;
+}
+.room .player .now-title {
+  cursor: default;
+}
+@media (min-width: 761px) and (max-height: 710px) {
+  .app.room.with-video .stage .hero {
+    padding-top: 18px;
+  }
+  .room.with-video .stage {
+    min-height: 434px;
+  }
+  .room.with-video .stage > .video {
+    width: 356px;
+    bottom: 4%;
+  }
+  .room.with-video .room-info time {
+    font-size: 40px;
+  }
+  .room.with-video .room-info strong {
+    font-size: 15px;
+  }
+  .room .room-info small {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .app.room {
+    --bar: calc(103px + env(safe-area-inset-bottom));
+  }
+  .app.room .stage .hero {
+    padding: 24px;
+    justify-content: flex-start;
+    align-items: flex-start;
+  }
+  .app.room .room-info {
+    max-width: 75vw;
+  }
+  .room-info time {
+    font-size: clamp(60px, 16vw, 94px);
+  }
+  .room-info strong {
+    font-size: 16px;
+  }
+  .app.room .hero .room-toggle {
+    top: 16px;
+    right: 16px;
+  }
+  .app.room.with-video .stage {
+    min-height: 451px;
+  }
+  .app.room .stage > .video,
+  .app.room .pip-return {
+    width: min(420px, 92vw);
+    left: 4vw;
+    bottom: 18px;
+  }
+  .app.room .stage .embed {
+    max-height: 35vh;
+  }
+  .app.room.with-video .room-info time {
+    font-size: 47px;
+  }
+  .room .focus-bar {
+    position: static;
+    width: 100%;
+    max-width: none;
+    border-radius: 0;
+    margin: 0;
+  }
+  .room .player .wave {
+    height: 29px;
+  }
+}
+@media (max-width: 380px) {
+  .scene-options button {
+    font-size: 11px;
+    gap: 5px;
+    padding: 9px 7px;
+  }
+}
