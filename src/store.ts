@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import type { FocusSession } from "./focus";
 import { lookupVideo } from "./youtube";
-import demo from "./demo.json";
+import demo from "./demo.json" with { type: "json" };
 import album from "./test-playlist.json";
 import { installAlbum, linkedPlaylist } from "./published";
 import {
@@ -35,6 +35,7 @@ const initial: Library = {
   waveStyle: "bars",
   mono: true,
 };
+export const starter = installAlbum(initial, album);
 const key = "devtune-v1";
 function restore(): Library {
   try {
@@ -67,6 +68,8 @@ type Player = {
   focus?: FocusSession;
   sleepUntil?: number;
   waiting?: boolean;
+  needsGesture?: boolean;
+  videoRetry?: number;
   current: string;
   queue: string[];
   source: string;

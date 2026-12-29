@@ -23,6 +23,7 @@ import {
   ChevronDown,
   Palette,
   PanelLeft,
+  PictureInPicture2,
   ListMusic,
   ArrowDownWideNarrow,
   X,
@@ -70,7 +71,7 @@ import {
   playlistTime,
   type Track,
 } from "./model";
-import { start, toggle, unload } from "./playback";
+import { start, toggle, unload, endFocus } from "./playback";
 import { saveFile, deleteFile } from "./files";
 import {
   Cover,
@@ -83,7 +84,7 @@ import {
   themes,
 } from "./ui";
 import { Player, Queue } from "./Player";
-import { FloatingPlayer } from "./FloatingPlayer";
+import { FloatingPlayer, canFloat, type FloatControls } from "./FloatingPlayer";
 import { WaveOptions } from "./Waveform";
 import { FocusBar, FocusDialog } from "./FocusMode";
 import {
@@ -98,6 +99,8 @@ import {
   SleepBadge,
   type TerminalHandle,
 } from "./MusicTerminal";
+import { SyncButton, SyncPanel } from "./sync/SyncPanel";
+import { takeInvitation, watchSync } from "./sync/client";
 import "./style.css";
 import "./responsive.css";
 import "./stage.css";
@@ -132,14 +135,16 @@ function App() {
     message = usePlayer((p) => p.message),
     source = usePlayer((p) => p.source),
     focusing = usePlayer((p) => !!p.focus);
+  const [invitation, setInvitation] = useState(takeInvitation);
   const [text, setText] = useState(""),
-    [modal, show] = useState(""),
+    [modal, show] = useState(invitation ? "sync" : ""),
     [target, setTarget] = useState(""),
     [drawer, setDrawer] = useState(false),
     [sort, setSort] = useState(0);
   const search = useRef<TerminalHandle>(null),
     scroll = useRef<HTMLElement>(null);
   const files = useRef<HTMLInputElement>(null);
+  const mini = useRef<FloatControls>(null);
   const [importing, setImporting] = useState(false);
   const [compact, setCompact] = useState(
     () => window.matchMedia("(max-width:700px)").matches,
@@ -152,6 +157,21 @@ function App() {
   }, []);
   const list = lists.find((p) => p.id === view),
     title = list?.name || nav.find((n) => n[0] === view)?.[1] || "Thư viện";
+  useEffect(watchSync, []);
+  useEffect(() => {
+    const receive = () => {
+      const code = takeInvitation();
+      if (code) {
+        setInvitation(code);
+        open("sync");
+      }
+    };
+    window.addEventListener("hashchange", receive);
+    return () => window.removeEventListener("hashchange", receive);
+  }, []);
+  useEffect(() => {
+    if (modal !== "sync") setInvitation("");
+  }, [modal]);
   const selected = tracks[target];
   const ids = [...getIds(l, view)];
   if (sort)
@@ -323,6 +343,7 @@ function App() {
         ),
       });
     else {
+      if (state().focus?.plan.ids.includes(target)) endFocus();
       const remaining = { ...tracks };
       if (remaining[target].localFile)
         void deleteFile(target).catch(() =>
@@ -421,6 +442,7 @@ function App() {
           </button>
         </div>
         <div className="side-end">
+          <SyncButton open={() => open("sync")} />
           <button onClick={() => open("keys")}>
             <Keyboard />
             Phím tắt
@@ -535,6 +557,21 @@ function App() {
                         ? "Tiếp tục"
                         : "Phát tất cả"}
                   </button>
+                  {canFloat && !showVideo && tracks[ids[0]]?.video && (
+                    <button
+                      type="button"
+                      className="circle play-floating"
+                      title="Phát nổi để nghe liên tục khi chuyển tab"
+                      aria-label="Phát nổi"
+                      onClick={() => {
+                        void mini.current?.open();
+                        start(view, undefined, false, ids);
+                      }}
+                    >
+                      <PictureInPicture2 size={17} />
+                      <span>Phát nổi</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="circle focus-open"
@@ -563,7 +600,7 @@ function App() {
                   </button>
                 </div>
               </section>
-              <FloatingPlayer t={tracks[current]} token={token} />
+              <FloatingPlayer ref={mini} t={tracks[current]} token={token} />
             </div>
             {focusing && <FocusBar queue={() => open("queue")} />}
             {(list || view === "library") && (
@@ -828,6 +865,9 @@ function App() {
           {message}
         </div>
       )}
+      {modal === "sync" && (
+        <SyncPanel key={invitation} invitation={invitation} close={close} />
+      )}
       {modal === "focus" && (
         <FocusDialog source={view} title={title} ids={ids} close={close} />
       )}
@@ -904,17 +944,19 @@ function App() {
               Tên và ảnh đại diện
               <Cover n={l.avatar} />
             </button>
-            <p>Dữ liệu của bạn được lưu trong trình duyệt này.</p>
+            <SyncButton settings open={() => open("sync")} />
           </>,
         )}
-      {["profile", "create", "edit", "rename", "plays"].includes(modal) && (
-        <Editor
-          mode={modal}
-          track={selected}
-          close={close}
-          navigate={navigate}
-        />
-      )}
+      {["profile", "create", "edit", "rename", "plays"].includes(modal) &&
+        (!["rename", "plays"].includes(modal) || selected) &&
+        (modal !== "edit" || list) && (
+          <Editor
+            mode={modal}
+            track={selected}
+            close={close}
+            navigate={navigate}
+          />
+        )}
       {modal === "sort" &&
         modalBox(
           "Sắp xếp theo",
@@ -987,6 +1029,7 @@ function App() {
           </>,
         )}
       {modal === "delete" &&
+        list &&
         modalBox(
           "Xóa playlist?",
           <>
@@ -994,6 +1037,7 @@ function App() {
             <button
               className="primary danger"
               onClick={() => {
+                if (state().source === view && state().focus) endFocus();
                 if (state().source === view)
                   patch({ source: "library", queue: getIds(l, "library") });
                 edit({ lists: lists.filter((p) => p.id !== view) });
@@ -1108,6 +1152,7 @@ function App() {
           </>,
         )}
       {modal === "remove" &&
+        selected &&
         modalBox(
           "Xóa khỏi thư viện?",
           <>
@@ -1118,6 +1163,7 @@ function App() {
           </>,
         )}
       {modal === "to-list" &&
+        selected &&
         modalBox(
           "Thêm vào playlist",
           <>

@@ -1,0 +1,419 @@
+import { create } from "zustand";
+import { lib, edit, starter, useLib, state, patch, metadata } from "../store";
+import { getIds, type Library } from "../model";
+import { unload, endFocus } from "../playback";
+import { newCode, pairingCode, unlock } from "./crypto";
+import {
+  equal,
+  materialize,
+  merge,
+  snapshot,
+  validate,
+  type Snapshot,
+} from "./snapshot";
+
+type Vault = Awaited<ReturnType<typeof unlock>>;
+type Session = {
+  code: string;
+  version: string;
+  base: Snapshot;
+  checked: number;
+};
+type Status = {
+  linked: boolean;
+  busy: boolean;
+  dirty: boolean;
+  checked: number;
+  error: string;
+  missing: boolean;
+};
+type Action = "create" | "read" | "update" | "delete";
+const key = "devtune-sync-v1";
+const failure = "Chưa kết nối được máy chủ. Các thay đổi vẫn ở trên máy.";
+const noSpace =
+  "Trình duyệt chưa lưu được mã. Hãy sao chép mã trước khi đóng trang.";
+function restore(): Session | undefined {
+  try {
+    const data = JSON.parse(localStorage.getItem(key) ?? "null");
+    if (
+      data &&
+      pairingCode(data.code) &&
+      typeof data.version === "string" &&
+      Number.isFinite(data.checked)
+    ) {
+      return {
+        code: data.code,
+        version: data.version,
+        base: validate(data.base),
+        checked: data.checked,
+      };
+    }
+  } catch {
+    /* Pairing is optional. Never replace data with an invalid snapshot. */
+  }
+}
+let session = restore();
+let applying = false,
+  scheduled: number | undefined,
+  epoch = 0;
+export const useSync = create<Status>(() => ({
+  linked: !!session,
+  busy: false,
+  checked: session?.checked ?? 0,
+  error: "",
+  dirty: false,
+  missing: false,
+}));
+const status = useSync.setState;
+export const deviceCode = () => session?.code ?? "";
+export function takeInvitation() {
+  if (!location.hash.startsWith("#pair=")) return "";
+  const code = pairingCode(location.hash);
+  history.replaceState(null, "", location.pathname + location.search);
+  return code;
+}
+class SyncError extends Error {
+  status: number;
+  constructor(http: number) {
+    super(
+      (
+        {
+          404: "Không tìm thấy thư viện. Kiểm tra mã hoặc tạo bản đồng bộ mới.",
+          409: "Máy khác vừa thay đổi thư viện. Hãy đồng bộ lại rồi thử tiếp.",
+          413: "Thư viện vượt dung lượng đồng bộ. Dữ liệu trên máy vẫn được giữ.",
+          429: "Có nhiều yêu cầu liên tiếp. Vui lòng thử lại sau một phút.",
+        } as Record<number, string>
+      )[http] ?? failure,
+    );
+    this.status = http;
+  }
+}
+async function request(
+  vault: Vault,
+  action: Action,
+  version?: string,
+  data?: Snapshot,
+) {
+  const box = data ? await vault.seal(data) : undefined;
+  try {
+    const response = await fetch("/api/sync", {
+      method: "POST",
+      cache: "no-store",
+      redirect: "error",
+      credentials: "omit",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + vault.proof,
+        "X-DevTune": "sync-v1",
+      },
+      body: JSON.stringify({ action, version, box }),
+      signal: AbortSignal.timeout(18000),
+    });
+    if (!response.ok) throw new SyncError(response.status);
+    const result = await response.json();
+    if (
+      action === "delete"
+        ? result.deleted !== true
+        : typeof result.version !== "string" || !result.version
+    )
+      throw new Error();
+    return result as { version: string; box: string; unchanged?: boolean };
+  } catch (err) {
+    throw err instanceof SyncError ? err : new Error(failure);
+  }
+}
+
+function apply(data: Snapshot) {
+  const old = lib();
+  if (equal(snapshot(old), data)) return;
+  const next = materialize(old, data);
+  const p = state(),
+    lost = p.current && !next.tracks[p.current];
+  const broken = p.focus && p.focus.plan.ids.some((id) => !next.tracks[id]);
+  if (broken) endFocus();
+  else if (lost) unload();
+  applying = true;
+  try {
+    edit(next);
+  } finally {
+    applying = false;
+  }
+  const now = state();
+  const source = [
+    ...next.lists.map((list) => list.id),
+    "history",
+    "likes",
+    "library",
+  ].includes(now.source)
+    ? now.source
+    : "library";
+  const reset = !now.token || !next.tracks[now.current];
+  if (!now.focus) {
+    if (reset) {
+      const view = getIds(next, next.view).length ? next.view : "library";
+      const queue = getIds(next, view);
+      patch({
+        source: view,
+        queue,
+        current: queue[0] ?? "",
+        token: 0,
+        round: 1,
+        random: false,
+      });
+    } else {
+      const queue =
+        source === now.source
+          ? now.queue.filter((id) => next.tracks[id])
+          : getIds(next, source);
+      patch({
+        source,
+        queue,
+        round: Math.min(now.round, next.tracks[now.current].plays),
+      });
+    }
+  }
+  for (const t of data.tracks) {
+    if (!old.tracks[t.id] && t.video && !t.duration && !t.timing)
+      void metadata(t.id);
+  }
+}
+function schedule(delay = 2000) {
+  window.clearTimeout(scheduled);
+  scheduled = window.setTimeout(() => void syncNow(), delay);
+}
+function accept(
+  code: string,
+  version: string,
+  cloud: Snapshot,
+  captured: Snapshot,
+) {
+  // User edits can continue while the write is in flight. Rebase them on the
+  // acknowledged snapshot, then push the remaining difference on the next pass.
+  const current = snapshot(lib());
+  const updated = merge(captured, current, cloud);
+  apply(updated);
+  session = { code, version, base: cloud, checked: Date.now() };
+  let error = "";
+  try {
+    localStorage.setItem(key, JSON.stringify(session));
+  } catch {
+    error = noSpace;
+  }
+  const dirty = !equal(snapshot(lib()), cloud);
+  status({
+    linked: true,
+    dirty,
+    error,
+    checked: session.checked,
+    missing: false,
+  });
+  if (dirty) schedule();
+}
+async function run(task: (valid: () => boolean) => Promise<void>) {
+  if (useSync.getState().busy) return;
+  const id = epoch;
+  const valid = () => id === epoch;
+  clearTimeout(scheduled);
+  status({ busy: true, error: "" });
+  try {
+    if (!window.crypto.subtle)
+      throw new Error("Mở DevTune qua HTTPS hoặc trên localhost để đồng bộ.");
+    if (!navigator.onLine) throw new Error(failure);
+    await task(valid);
+  } catch (err) {
+    if (!valid()) return;
+    const missing = err instanceof SyncError && err.status === 404 && !!session;
+    status({ error: err instanceof Error ? err.message : failure, missing });
+    if (session && !missing && navigator.onLine && useSync.getState().dirty)
+      schedule(65000);
+  } finally {
+    if (valid()) status({ busy: false });
+  }
+}
+
+export function createSync() {
+  if (session) return;
+  return run(async (valid) => {
+    const data = snapshot(lib()),
+      code = newCode(),
+      vault = await unlock(code);
+    if (!valid()) return;
+    const result = await request(vault, "create", undefined, data);
+    if (valid()) accept(code, result.version, data, data);
+  });
+}
+export function joinSync(input: string) {
+  if (session) return;
+  return run(async (valid) => {
+    const code = pairingCode(input),
+      vault = await unlock(code);
+    const result = await request(vault, "read");
+    const remote = validate(await vault.open(result.box));
+    if (!valid()) return;
+    const local = snapshot(lib());
+    // Starter records absent from the server should not be reinstalled just
+    // because a previously unused browser is joining the collection.
+    const combined = merge(snapshot(starter), local, remote, true);
+    if (equal(combined, remote)) accept(code, result.version, remote, local);
+    else {
+      const written = await request(vault, "update", result.version, combined);
+      if (valid()) accept(code, written.version, combined, local);
+    }
+  });
+}
+export function syncNow() {
+  const current = session;
+  if (!current) return;
+  return run(async (valid) => {
+    const { code, base, version } = current;
+    const vault = await unlock(code);
+    let cloud = base,
+      tag = version;
+    for (let attempt = 0; attempt < 3 && valid(); attempt++) {
+      // Fast path for a local change. If another device wrote in the
+      // meantime, read its version and reconcile before the next attempt.
+      if (attempt || equal(snapshot(lib()), base)) {
+        const result = await request(vault, "read", version);
+        cloud = result.unchanged
+          ? base
+          : validate(await vault.open(result.box));
+        tag = result.version;
+      }
+      if (!valid()) return;
+      const local = snapshot(lib()),
+        next = merge(base, local, cloud);
+      if (equal(next, cloud)) {
+        accept(code, tag, cloud, local);
+        return;
+      }
+      try {
+        const written = await request(vault, "update", tag, next);
+        if (valid()) accept(code, written.version, next, local);
+        return;
+      } catch (err) {
+        if (!(err instanceof SyncError) || err.status !== 409) throw err;
+      }
+    }
+    throw new SyncError(409);
+  });
+}
+function reset(next?: Session) {
+  clearTimeout(scheduled);
+  epoch++;
+  session = next;
+  status({
+    linked: !!next,
+    busy: false,
+    checked: next?.checked ?? 0,
+    error: "",
+    dirty: false,
+    missing: false,
+  });
+}
+export function disconnect() {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    status({ error: "Trình duyệt không cho phép xóa mã đã lưu." });
+    return;
+  }
+  reset();
+}
+export function eraseCloud() {
+  const current = session;
+  if (!current) return;
+  return run(async (valid) => {
+    const vault = await unlock(current.code);
+    if (valid()) await request(vault, "delete", current.version);
+    if (valid()) disconnect();
+  });
+}
+
+const fields: (keyof Library)[] = [
+  "tracks",
+  "lists",
+  "likes",
+  "theme",
+  "username",
+  "avatar",
+  "waveStyle",
+  "wallpaper",
+  "mono",
+  "animated",
+];
+export function watchSync() {
+  const unsubscribe = useLib.subscribe((data, old) => {
+    if (
+      applying ||
+      !session ||
+      !fields.some((field) => old[field] !== data[field])
+    )
+      return;
+    try {
+      const dirty = !equal(snapshot(data), session.base);
+      status({ dirty });
+      if (!useSync.getState().missing && dirty) schedule();
+    } catch {
+      status({
+        error: "Chưa thể đồng bộ thư viện này. Dữ liệu trên máy vẫn được giữ.",
+      });
+    }
+  });
+  function check() {
+    if (
+      session &&
+      !useSync.getState().missing &&
+      !document.hidden &&
+      navigator.onLine &&
+      Date.now() - session.checked > 15000
+    )
+      void syncNow();
+  }
+  function online() {
+    if (!useSync.getState().missing) void syncNow();
+  }
+  function storage(e: StorageEvent) {
+    if (e.key !== key && e.key !== null) return;
+    const next = restore();
+    if (!next) {
+      reset();
+      return;
+    }
+    if (
+      session &&
+      session.code === next.code &&
+      session.version === next.version
+    )
+      return;
+    try {
+      const local = snapshot(lib());
+      const data =
+        session?.code === next.code
+          ? merge(session.base, local, next.base)
+          : merge(snapshot(starter), local, next.base, true);
+      reset(next);
+      apply(data);
+      if (!equal(data, next.base)) {
+        status({ dirty: true });
+        schedule();
+      }
+    } catch {
+      status({ error: "Hãy tải lại trang để nhận thay đổi từ tab khác." });
+    }
+  }
+  window.addEventListener("online", online);
+  window.addEventListener("focus", check);
+  document.addEventListener("visibilitychange", check);
+  window.addEventListener("storage", storage);
+  const timer = window.setInterval(check, 300000);
+  if (session) void syncNow();
+  return () => {
+    unsubscribe();
+    window.clearTimeout(scheduled);
+    window.clearInterval(timer);
+    window.removeEventListener("online", online);
+    window.removeEventListener("focus", check);
+    document.removeEventListener("visibilitychange", check);
+    window.removeEventListener("storage", storage);
+  };
+}

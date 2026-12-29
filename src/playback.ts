@@ -22,7 +22,13 @@ function fail(message: string, skip = false) {
   const wasPlaying = pendingPlay;
   clearTimeout(timeout);
   pendingPlay = false;
-  patch({ playing: false, loading: false, error: message });
+  patch({
+    playing: false,
+    loading: false,
+    waiting: false,
+    needsGesture: false,
+    error: message,
+  });
   if (!skip || !wasPlaying) return;
   unavailable.add(current);
   const at = queue.indexOf(current);
@@ -41,7 +47,7 @@ function fail(message: string, skip = false) {
 function started() {
   unavailable.clear();
   clearTimeout(timeout);
-  patch({ playing: true, loading: false, error: "" });
+  patch({ playing: true, loading: false, needsGesture: false, error: "" });
   const id = state().current;
   if (lib().history[0] !== id)
     edit({
@@ -76,6 +82,14 @@ export function loadCurrentVideo() {
   requestVideo?.();
 }
 export function mountVideo(container: HTMLElement) {
+  // An iframe moved between documents is a new player. The previous
+  // playing state is stale until this one reports a successful start.
+  patch({
+    playing: false,
+    loading: pendingPlay,
+    waiting: false,
+    needsGesture: false,
+  });
   const doc = container.ownerDocument;
   const host = doc.defaultView!;
   let active = true,
@@ -84,6 +98,7 @@ export function mountVideo(container: HTMLElement) {
     waiting = false,
     repeatPending = false;
   let player: YT.Player | undefined;
+  let bootTimer: number | undefined;
   let loadedToken = -1;
   let expected = "";
   function visible() {
@@ -112,6 +127,7 @@ export function mountVideo(container: HTMLElement) {
     const video = lib().tracks[p.current]?.video;
     if (!video || !p.token) return;
     if (!restart && !waiting && p.token === loadedToken) return;
+    if (p.token !== loadedToken) repeatPending = false;
     repeatPending = repeatPending || restart;
     if (pendingPlay && !visible()) {
       waiting = true;
@@ -128,7 +144,12 @@ export function mountVideo(container: HTMLElement) {
     yt = player;
     ytReady = true;
     hasPlayed = false;
-    patch({ waiting: false, playing: false, loading: pendingPlay });
+    patch({
+      waiting: false,
+      needsGesture: false,
+      playing: false,
+      loading: pendingPlay,
+    });
     player.setVolume(lib().volume);
     if (pendingPlay) waitForStart();
     else clearTimeout(timeout);
@@ -160,6 +181,12 @@ export function mountVideo(container: HTMLElement) {
       if (!video) return;
       const el = doc.createElement("div");
       container.replaceChildren(el);
+      bootTimer = window.setTimeout(() => {
+        if (active && !ready && pendingPlay)
+          fail(
+            "Trình phát YouTube chưa sẵn sàng. Hãy kiểm tra kết nối rồi thử lại.",
+          );
+      }, 18000);
       player = new host.YT.Player(el, {
         width: "100%",
         height: "100%",
@@ -168,6 +195,7 @@ export function mountVideo(container: HTMLElement) {
         events: {
           onReady: () => {
             if (!active) return;
+            clearTimeout(bootTimer);
             ready = true;
             load();
           },
@@ -194,14 +222,15 @@ export function mountVideo(container: HTMLElement) {
               patch({ loading: true });
           },
           onAutoplayBlocked: () => {
-            if (!valid()) return;
+            if (!valid() || !pendingPlay || hasPlayed) return;
             clearTimeout(timeout);
             pendingPlay = false;
-            patch({ playing: false, loading: false });
-            toast("Nhấn Phát trên video để bắt đầu.");
+            patch({ playing: false, loading: false, needsGesture: true });
+            toast("Trình duyệt cần bạn nhấn Phát trên video một lần.");
           },
           onError: (e) => {
             if (!active || (ready && !valid())) return;
+            clearTimeout(bootTimer);
             fail(
               [101, 150].includes(e.data)
                 ? "Chủ video đã tắt tính năng phát nhúng."
@@ -220,6 +249,7 @@ export function mountVideo(container: HTMLElement) {
     });
   return () => {
     active = false;
+    clearTimeout(bootTimer);
     observer.disconnect();
     doc.removeEventListener("visibilitychange", check);
     host.removeEventListener("resize", check);
@@ -274,6 +304,7 @@ export function unload() {
   ytReady = false;
   patch({
     waiting: false,
+    needsGesture: false,
     playing: false,
     loading: false,
     time: 0,
@@ -328,6 +359,7 @@ export function toggle() {
     return;
   }
   if (p.error) {
+    if (t.video && !ytReady) patch({ videoRetry: (p.videoRetry ?? 0) + 1 });
     choose(t.id);
     return;
   }
@@ -336,14 +368,15 @@ export function toggle() {
       choose(t.id);
       return;
     }
-    if (!ytReady) {
-      pendingPlay = !pendingPlay;
-      patch({ loading: pendingPlay });
-      return;
-    }
     if (p.waiting) {
       pendingPlay = false;
       patch({ loading: false, waiting: false });
+      requestVideo?.();
+      return;
+    }
+    if (!ytReady) {
+      pendingPlay = !pendingPlay;
+      patch({ loading: pendingPlay });
       return;
     }
     if (p.playing || p.loading) {
@@ -539,6 +572,8 @@ function checkSleep() {
   clearTimeout(sleepTimer);
   patch({ sleepUntil: undefined });
   pendingPlay = false;
+  clearTimeout(timeout);
+  if (state().waiting) requestVideo?.();
   if (ytReady) yt?.pauseVideo();
   audio.pause();
   patch({ playing: false, loading: false });

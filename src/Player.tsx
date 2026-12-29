@@ -50,7 +50,9 @@ export function Video({
     playing = usePlayer((p) => p.playing);
   const error = usePlayer((p) => p.error);
   const waiting = usePlayer((p) => p.waiting);
-  useEffect(() => mountVideo(ref.current!), []);
+  const needsGesture = usePlayer((p) => p.needsGesture);
+  const retry = usePlayer((p) => p.videoRetry);
+  useEffect(() => mountVideo(ref.current!), [retry]);
   useEffect(() => loadCurrentVideo(), [t.video, token]);
   return (
     <section className="video" aria-label="Trình phát YouTube">
@@ -68,7 +70,12 @@ export function Video({
         >
           youtube.com <ExternalLink size={14} />
         </a>
-        {loading ? (
+        {needsGesture ? (
+          <button type="button" className="gesture" onClick={toggle}>
+            <Play size={14} fill="currentColor" />
+            Nhấn Phát
+          </button>
+        ) : loading ? (
           <LoaderCircle className="spin" size={14} />
         ) : playing ? (
           <Equalizer />
@@ -305,6 +312,8 @@ export function Queue({ close }: { close: () => void }) {
     current = usePlayer((s) => s.current);
   const tracks = useLib((l) => l.tracks);
   const focus = usePlayer((p) => p.focus);
+  const random = usePlayer((p) => p.random),
+    loop = usePlayer((p) => p.loop);
   return (
     <>
       {focus ? (
@@ -314,17 +323,11 @@ export function Queue({ close }: { close: () => void }) {
         </p>
       ) : (
         <div className="queue-tools">
-          <button
-            onClick={randomize}
-            className={usePlayer((p) => p.random) ? "active" : ""}
-          >
+          <button onClick={randomize} className={random ? "active" : ""}>
             <Shuffle />
             Ngẫu nhiên
           </button>
-          <button
-            onClick={repeat}
-            className={usePlayer((p) => p.loop) ? "active" : ""}
-          >
+          <button onClick={repeat} className={loop ? "active" : ""}>
             <Repeat2 />
             Lặp danh sách
           </button>

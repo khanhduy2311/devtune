@@ -1,0 +1,182 @@
+.side-end .sync-link.linked svg,
+.option.sync-link.linked svg {
+  color: var(--accent);
+}
+.sync-link.warning svg,
+.sync-panel .sync-error,
+.sync-footer .danger {
+  color: #ff98ac !important;
+}
+.sync-link.option {
+  justify-content: flex-start;
+  gap: 10px;
+}
+.sync-link small {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+.sync-state {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  background: linear-gradient(115deg, var(--soft), #181921);
+  border: 1px solid color-mix(in srgb, var(--accent) 23%, transparent);
+  border-radius: 12px;
+  padding: 17px 16px;
+}
+.sync-mark {
+  color: var(--accent);
+  position: relative;
+  display: flex;
+  padding-right: 6px;
+}
+.sync-mark svg:last-child {
+  position: absolute;
+  bottom: -1px;
+  right: 0;
+  background: var(--soft);
+  border-radius: 4px;
+}
+.sync-panel strong {
+  font: 650 14px var(--mono);
+  display: block;
+  letter-spacing: -0.35px;
+}
+.sync-panel small {
+  display: block;
+  color: #c0bed0;
+  font-size: 12px;
+  margin-top: 5px;
+  line-height: 1.5;
+}
+.sync-panel p {
+  margin: 13px 0 0;
+}
+.sync-panel .primary,
+.sync-secondary {
+  font-size: 13px;
+  min-height: 42px;
+  height: auto;
+  padding: 10px;
+  line-height: 1.35;
+}
+.sync-secondary {
+  background: #252531;
+  border: 1px solid #383846;
+  border-radius: 9px;
+  width: 100%;
+  font-weight: 550;
+  margin-top: 10px;
+}
+.sync-secondary:hover:not(:disabled) {
+  background: var(--tint);
+  color: var(--accent);
+}
+.sync-or {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #bfbfce;
+  font-size: 12px;
+  margin: 18px 0 14px;
+}
+.sync-or::before,
+.sync-or::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: #393947;
+}
+.sync-panel > p + form {
+  margin-top: 12px;
+}
+.sync-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 10px;
+  border: 1px solid #383844;
+  padding: 5px 6px 5px 12px;
+  background: var(--bg);
+  color: #aeaec2;
+}
+.sync-panel input {
+  width: 100%;
+  min-width: 0;
+  color: #efeff8;
+  font: 500 13px var(--mono);
+  letter-spacing: -0.35px;
+}
+.sync-input:focus-within {
+  border-color: var(--accent);
+}
+.sync-info {
+  margin-top: 16px;
+  display: flex;
+  gap: 8px;
+  color: #b6b6c6;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+.sync-info svg {
+  color: var(--accent);
+  margin-top: 1px;
+}
+.sync-footer {
+  margin-top: 17px;
+  border-top: 1px solid #353540;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding-top: 11px;
+}
+.sync-footer button {
+  padding-block: 7px;
+  font-size: 12px;
+  gap: 6px;
+  color: #c5c5d3;
+}
+.sync-footer button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.pairing-card {
+  text-align: center;
+  margin-top: 15px;
+}
+.pairing-card > svg {
+  border-radius: 10px;
+  display: block;
+  margin: auto;
+}
+.pairing-card p {
+  font-size: 12px;
+}
+.pairing-card input {
+  padding: 12px 0 4px;
+}
+@media (max-width: 440px) {
+  .sync-state {
+    padding: 13px;
+    gap: 10px;
+  }
+  .sync-panel strong {
+    font-size: 13px;
+  }
+  .sync-panel small {
+    font-size: 11px;
+  }
+  .option.sync-link small {
+    font-size: 10px;
+  }
+  .sync-input input {
+    font-size: 16px;
+  }
+  .sync-input input::placeholder {
+    font-size: 12px;
+  }
+}

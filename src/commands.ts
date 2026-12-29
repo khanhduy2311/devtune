@@ -20,7 +20,7 @@ export const commandHelp = [
   ["wallpaper rain", "Đổi hình nền động"],
   ["room", "Mở hoặc đóng chế độ toàn màn hình"],
   ["wave ribbon", "Đổi kiểu sóng âm"],
-
+  ["sync", "Đồng bộ giữa các thiết bị"],
   ["next", "Bài tiếp theo"],
   ["prev", "Bài trước"],
   ["pause", "Tạm dừng"],

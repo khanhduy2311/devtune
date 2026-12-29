@@ -307,6 +307,9 @@ export function MusicTerminal({
         break;
       }
 
+      case "sync":
+        open("sync");
+        break;
       case "room":
         room();
         break;
