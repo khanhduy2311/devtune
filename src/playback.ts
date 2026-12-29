@@ -1,6 +1,21 @@
 import { loadApi, readVideoInfo } from "./youtube";
 import { afterEnd, getIds, nextAvailable, shuffle } from "./model";
-import { edit, lib, patch, state, toast, updateTrack } from "./store";
+import {
+  edit,
+  lib,
+  patch,
+  state,
+  toast,
+  updateTrack,
+  useLib,
+  usePlayer,
+} from "./store";
+import {
+  videoQueue,
+  sameVideos,
+  acceptedVideos,
+  type VideoQueue,
+} from "./videoQueue";
 import { attachMeter } from "./meter";
 import { readFile } from "./files";
 import {
@@ -111,6 +126,9 @@ export function mountVideo(container: HTMLElement) {
   let bootTimer: number | undefined;
   let loadedToken = -1;
   let expected = "";
+  let playlist: VideoQueue | undefined;
+  let orderDirty = false;
+  let orderTimer: number | undefined;
   function visible() {
     if (doc.hidden || !container.isConnected) return false;
     const box = container.getBoundingClientRect();
@@ -131,12 +149,12 @@ export function mountVideo(container: HTMLElement) {
         );
     }, 18000);
   };
-  function load(restart = false) {
+  function load(restart = false, replace = false) {
     if (!ready || !player || !active) return;
     const p = state();
     const video = lib().tracks[p.current]?.video;
     if (!video || !p.token) return;
-    if (!restart && !waiting && p.token === loadedToken) return;
+    if (!restart && !replace && !waiting && p.token === loadedToken) return;
     if (p.token !== loadedToken) repeatPending = false;
     repeatPending = repeatPending || restart;
     if (pendingPlay && !visible()) {
@@ -146,6 +164,7 @@ export function mountVideo(container: HTMLElement) {
       return;
     }
     waiting = false;
+    orderDirty = false;
     const replay = repeatPending;
     repeatPending = false;
     const initial = loadedToken < 0;
@@ -163,7 +182,20 @@ export function mountVideo(container: HTMLElement) {
     player.setVolume(lib().volume);
     if (pendingPlay) waitForStart();
     else clearTimeout(timeout);
-    if (replay && pendingPlay) {
+    // A single user-initiated playlist lets YouTube handle all consecutive
+    // videos. No page timer or new play command is needed between songs.
+    playlist =
+      typeof player.loadPlaylist === "function" &&
+      typeof player.getPlaylistIndex === "function"
+        ? videoQueue(p, lib().tracks)
+        : undefined;
+    if (playlist) {
+      const ids = playlist.slots.map((s) => s.video);
+      const position = replace && p.playing ? player.getCurrentTime() : p.time;
+      if (pendingPlay) player.loadPlaylist(ids, playlist.index, position);
+      else player.cuePlaylist(ids, playlist.index, position);
+      player.setLoop(playlist.loop);
+    } else if (replay && pendingPlay) {
       player.seekTo(0, true);
       player.playVideo();
     } else if (initial && player.getVideoData?.()?.video_id === video) {
@@ -174,9 +206,64 @@ export function mountVideo(container: HTMLElement) {
       player.loadVideoById({ videoId: video, startSeconds: p.time });
     else player.cueVideoById({ videoId: video, startSeconds: p.time });
   }
-  const check = () => {
-    if (waiting && visible()) load();
-  };
+  // Rebuild only on an actual change of order or repeat count. Metadata
+  // refreshes, clock ticks and native track changes must never restart playback.
+  function check() {
+    if (!active || !ready || !player) return;
+    if (waiting && visible()) return load();
+    if (!orderDirty || !valid() || !playlist || state().error) return;
+    const next = videoQueue(state(), lib().tracks);
+    if (!next) return;
+    if (sameVideos(playlist, next)) {
+      orderDirty = false;
+      if (playlist.loop !== next.loop) {
+        player.setLoop(next.loop);
+        playlist.loop = next.loop;
+      }
+    } else if (!pendingPlay || visible()) {
+      load(false, true);
+    }
+  }
+  function queueChanged() {
+    if (!playlist || !valid()) return;
+    orderDirty = true;
+    clearTimeout(orderTimer);
+    orderTimer = window.setTimeout(check, 120);
+  }
+  const unsubscribePlayer = usePlayer.subscribe((p, old) => {
+    if (p.queue !== old.queue || p.loop !== old.loop || p.focus !== old.focus)
+      queueChanged();
+  });
+  const unsubscribeLibrary = useLib.subscribe((l, old) => {
+    if (
+      l.tracks !== old.tracks &&
+      state().queue.some(
+        (id) =>
+          l.tracks[id]?.plays !== old.tracks[id]?.plays ||
+          l.tracks[id]?.video !== old.tracks[id]?.video,
+      )
+    )
+      queueChanged();
+  });
+
+  // Consecutive slots can have the same video ID. Only the native index
+  // distinguishes a repeat from a normal PLAYING event after buffering.
+  function syncSlot(target: YT.Player, failed = false) {
+    const video = target.getVideoData?.()?.video_id;
+    if (!playlist) return failed || video === expected;
+    const index = target.getPlaylistIndex();
+    if (!failed) playlist = acceptedVideos(playlist, target.getPlaylist?.());
+    if (index < 0) return failed && (!video || video === expected);
+    const slot = playlist.slots[index];
+    if (!slot || (video !== slot.video && (!failed || video))) return false;
+    if (index === playlist.index) return true;
+    if (!hasPlayed && !state().error && playlist.index >= 0) return false;
+    if (lib().tracks[slot.id]?.video !== slot.video) return false;
+    playlist.index = index;
+    expected = slot.video;
+    patch({ current: slot.id, round: slot.round, time: 0, error: "" });
+    return true;
+  }
   requestVideo = load;
   const observer = new host.IntersectionObserver(check, {
     threshold: [0, 0.5, 0.51, 1],
@@ -210,36 +297,49 @@ export function mountVideo(container: HTMLElement) {
             load();
           },
           onStateChange: (e) => {
-            if (
-              !valid() ||
-              waiting ||
-              e.target.getVideoData?.()?.video_id !== expected
-            )
-              return;
-            refreshVideo();
-            if (e.data === host.YT.PlayerState.PLAYING) {
+            if (!valid() || waiting) return;
+            const { PLAYING, PAUSED, ENDED, BUFFERING, CUED } =
+              host.YT.PlayerState;
+            if (e.data === PLAYING) {
+              if (!syncSlot(e.target)) return;
               hasPlayed = true;
               pendingPlay = true;
+              refreshVideo();
               started();
-            } else if (e.data === host.YT.PlayerState.PAUSED && hasPlayed) {
+              return;
+            }
+            if (e.data === BUFFERING && pendingPlay) {
+              patch({ loading: true });
+              return;
+            }
+            if (e.target.getVideoData?.()?.video_id !== expected) return;
+            if (playlist && e.target.getPlaylistIndex() !== playlist.index)
+              return;
+            if (e.data === CUED) refreshVideo();
+            if (e.data === PAUSED && hasPlayed) {
               pendingPlay = false;
               patch({ playing: false, loading: false });
-            } else if (e.data === host.YT.PlayerState.ENDED && hasPlayed) {
+            } else if (e.data === ENDED && hasPlayed) {
+              // Only the final slot can hand off to a file or finish a session.
+              if (
+                playlist &&
+                (playlist.loop || playlist.index < playlist.slots.length - 1)
+              )
+                return;
               hasPlayed = false;
               pendingPlay = false;
               ended();
-            } else if (e.data === host.YT.PlayerState.BUFFERING)
-              patch({ loading: true });
+            }
           },
           onAutoplayBlocked: () => {
             if (!valid() || !pendingPlay || hasPlayed) return;
             clearTimeout(timeout);
             pendingPlay = false;
             patch({ playing: false, loading: false, needsGesture: true });
-            toast("Trình duyệt cần bạn nhấn Phát trên video một lần.");
           },
           onError: (e) => {
-            if (!active || (ready && !valid())) return;
+            if (!active || (ready && (!valid() || waiting))) return;
+            if (ready && playlist && !syncSlot(e.target, true)) return;
             clearTimeout(bootTimer);
             fail(
               [101, 150].includes(e.data)
@@ -260,6 +360,9 @@ export function mountVideo(container: HTMLElement) {
   return () => {
     active = false;
     clearTimeout(bootTimer);
+    clearTimeout(orderTimer);
+    unsubscribePlayer();
+    unsubscribeLibrary();
     observer.disconnect();
     doc.removeEventListener("visibilitychange", check);
     host.removeEventListener("resize", check);

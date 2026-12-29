@@ -29,9 +29,9 @@ Khi cài trên máy khác, dùng Node.js 22.19 trở lên. Chạy `npm ci` rồi
 
 ### Nghe liên tục khi lập trình
 
-- Nhấn **Phát tất cả** để nghe ngay trên trang. Nếu muốn dùng tab khác trên Chrome hoặc Edge máy tính có hỗ trợ [Document Picture-in-Picture](https://developer.chrome.com/docs/web-platform/document-picture-in-picture), chọn **Phát nổi** với playlist bắt đầu bằng video YouTube. Khi đang nghe, nút **Nổi** trên thanh tiêu đề video cũng mở trình phát thu nhỏ. Giữ cửa sổ nổi mở. Nếu trình duyệt chặn lần đầu, nhấn **Phát** trong cửa sổ đó.
-- Khi phát từng bài YouTube, DevTune dùng lại trình phát đang hiển thị và bỏ qua video riêng tư hoặc tắt nhúng nếu còn bài có thể phát. Theo [yêu cầu hiển thị của YouTube](https://developers.google.com/youtube/terms/required-minimum-functionality#autoplay-and-scripted-playbacks), nếu trình phát bị ẩn khi cần chuyển video, ứng dụng chờ đến lúc trình phát hiện trở lại. Không đảm bảo phát khi khóa màn hình, đóng trang hoặc hệ điều hành tạm dừng trình duyệt.
-- Đối với file cá nhân và nhạc mẫu, bạn có thể chuyển tab trong khi nhạc tiếp tục chạy. Trình duyệt và hệ điều hành vẫn có thể tạm ngừng xử lý để tiết kiệm pin.
+- Nhấn **Phát tất cả** hoặc chọn một bài. Khi nhạc đã bắt đầu, bạn có thể chuyển sang tab khác và để DevTune mở. Cửa sổ nổi chỉ xuất hiện khi bạn chủ động nhấn **Nổi** trên trình duyệt có hỗ trợ.
+- DevTune gửi các bài YouTube liền nhau cùng số lượt của từng bài vào [danh sách phát của YouTube](https://developers.google.com/youtube/iframe_api_reference#loadPlaylist). Trình phát tự chuyển bài, kể cả khi lặp lại từ đầu danh sách. Tắt **Lặp cả danh sách** ở thanh phát nếu bạn muốn dừng ở bài cuối.
+- Tệp cá nhân và nhạc mẫu dùng trình phát âm thanh riêng. Khi chuyển từ tệp sang YouTube hoặc khởi động lại sau lỗi, [trình phát cần hiển thị](https://developers.google.com/youtube/terms/required-minimum-functionality#autoplay-and-scripted-playbacks) để bắt đầu phát video. Trình duyệt hoặc hệ điều hành có thể tạm dừng tab khi khóa màn hình hay tiết kiệm pin.
 
 ### Focus Mode, Terminal và hình nền
 

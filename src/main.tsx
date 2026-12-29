@@ -23,7 +23,6 @@ import {
   ChevronDown,
   Palette,
   PanelLeft,
-  PictureInPicture2,
   ListMusic,
   ArrowDownWideNarrow,
   X,
@@ -84,7 +83,7 @@ import {
   themes,
 } from "./ui";
 import { Player, Queue } from "./Player";
-import { FloatingPlayer, canFloat, type FloatControls } from "./FloatingPlayer";
+import { FloatingPlayer } from "./FloatingPlayer";
 import { WaveOptions } from "./Waveform";
 import { FocusBar, FocusDialog } from "./FocusMode";
 import {
@@ -144,7 +143,6 @@ function App() {
   const search = useRef<TerminalHandle>(null),
     scroll = useRef<HTMLElement>(null);
   const files = useRef<HTMLInputElement>(null);
-  const mini = useRef<FloatControls>(null);
   const [importing, setImporting] = useState(false);
   const [compact, setCompact] = useState(
     () => window.matchMedia("(max-width:700px)").matches,
@@ -557,21 +555,6 @@ function App() {
                         ? "Tiếp tục"
                         : "Phát tất cả"}
                   </button>
-                  {canFloat && !showVideo && tracks[ids[0]]?.video && (
-                    <button
-                      type="button"
-                      className="circle play-floating"
-                      title="Phát nổi để nghe liên tục khi chuyển tab"
-                      aria-label="Phát nổi"
-                      onClick={() => {
-                        void mini.current?.open();
-                        start(view, undefined, false, ids);
-                      }}
-                    >
-                      <PictureInPicture2 size={17} />
-                      <span>Phát nổi</span>
-                    </button>
-                  )}
                   <button
                     type="button"
                     className="circle focus-open"
@@ -600,7 +583,7 @@ function App() {
                   </button>
                 </div>
               </section>
-              <FloatingPlayer ref={mini} t={tracks[current]} token={token} />
+              <FloatingPlayer t={tracks[current]} token={token} />
             </div>
             {focusing && <FocusBar queue={() => open("queue")} />}
             {(list || view === "library") && (

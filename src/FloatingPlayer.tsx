@@ -1,10 +1,4 @@
-import {
-  useEffect,
-  useState,
-  useRef,
-  useImperativeHandle,
-  type Ref,
-} from "react";
+import { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import {
   PictureInPicture2,
@@ -26,8 +20,6 @@ type PiP = {
 };
 const pip = (window as Window & { documentPictureInPicture?: PiP })
   .documentPictureInPicture;
-export const canFloat = !!pip;
-export type FloatControls = { open: () => Promise<void> };
 function copyStyles(target: Document) {
   for (const sheet of Array.from(document.styleSheets)) {
     try {
@@ -48,16 +40,8 @@ function copyStyles(target: Document) {
   }
 }
 
-export function FloatingPlayer({
-  t,
-  token,
-  ref,
-}: {
-  t?: Track;
-  token: number;
-  ref: Ref<FloatControls>;
-}) {
-  const [opening, setOpening] = useState<false | "direct" | "move">(false);
+export function FloatingPlayer({ t, token }: { t?: Track; token: number }) {
+  const [opening, setOpening] = useState(false);
   const [floating, setFloating] = useState<Document | null>(null);
   const child = useRef<Window | null>(null);
   const theme = useLib((l) => l.theme);
@@ -69,13 +53,12 @@ export function FloatingPlayer({
     },
     [],
   );
-  useImperativeHandle(ref, () => ({ open: () => popOut("direct") }));
   useEffect(() => {
     if (!t || !token) child.current?.close();
   }, [t, token]);
-  async function popOut(mode: "direct" | "move") {
+  async function popOut() {
     if (!pip || child.current || opening) return;
-    setOpening(mode);
+    setOpening(true);
     try {
       const w = await pip.requestWindow({ width: 416, height: 322 });
       const fallback = window.setTimeout(() => {
@@ -128,19 +111,9 @@ export function FloatingPlayer({
     }
   }
   if (!t) return null;
-  if (opening === "direct")
-    return (
-      <div className="pip-return" role="status">
-        Đang mở trình phát nổi…
-      </div>
-    );
   if (!floating)
     return shown ? (
-      <Video
-        t={t}
-        token={token}
-        float={pip ? () => void popOut("move") : undefined}
-      />
+      <Video t={t} token={token} float={pip ? popOut : undefined} />
     ) : null;
   const returnToTab = () => {
     child.current?.close();
