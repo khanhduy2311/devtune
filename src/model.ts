@@ -8,6 +8,7 @@ export type Track = {
   filename?: string;
   peaks?: number[];
   video?: string;
+  timing?: "live" | "unavailable";
   custom?: boolean;
 };
 export type List = { id: string; name: string; cover: number; ids: string[] };
@@ -111,6 +112,24 @@ export const clock = (n: number) =>
   ]
     .map((x, i) => (i ? String(x).padStart(2, "0") : x))
     .join(":");
+export function playlistTime(tracks: Track[]) {
+  let total = 0,
+    withRepeats = 0,
+    missing = 0,
+    live = 0,
+    pending = 0;
+  for (const track of tracks) {
+    if (track.timing === "live") live++;
+    else if (!track.duration) {
+      if (track.timing === "unavailable") missing++;
+      else pending++;
+    } else {
+      total += track.duration;
+      withRepeats += track.duration * track.plays;
+    }
+  }
+  return { total, withRepeats, missing, live, pending };
+}
 export const norm = (value: string) =>
   value
     .toLowerCase()

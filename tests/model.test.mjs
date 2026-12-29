@@ -1,5 +1,53 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { playlistTime } from "../src/model.ts";
+import { readVideoInfo } from "../src/youtube.ts";
+
+test("Playlist clock keeps exact seconds and counts repeat totals separately", () => {
+  const t = playlistTime([
+    { duration: 19, plays: 2 },
+    { duration: 1344, plays: 1 },
+  ]);
+  assert.equal(clock(t.total), "22:43");
+  assert.equal(clock(t.withRepeats), "23:02");
+  assert.equal(
+    clock(playlistTime([{ duration: 3601, plays: 99 }]).withRepeats),
+    "99:01:39",
+  );
+  assert.deepEqual(playlistTime([]), {
+    total: 0,
+    withRepeats: 0,
+    live: 0,
+    pending: 0,
+    missing: 0,
+  });
+});
+test("Live, missing and pending tracks are not treated as known durations", () => {
+  assert.deepEqual(
+    playlistTime([
+      { duration: 100, timing: "live", plays: 1 },
+      { duration: 0, timing: "unavailable", plays: 1 },
+      { duration: 0, plays: 3 },
+      { duration: 19, plays: 4 },
+    ]),
+    { total: 19, withRepeats: 76, live: 1, pending: 1, missing: 1 },
+  );
+});
+test("Cue metadata must match the requested video and ignore live elapsed time", () => {
+  const player = {
+    getDuration: () => 1344.08,
+    getVideoData: () => ({ video_id: "a", title: "Test", author: "Demo" }),
+  };
+  assert.equal(readVideoInfo(player, "b"), undefined);
+  assert.equal(readVideoInfo(player, "a").duration, 1344);
+  assert.equal(
+    readVideoInfo(
+      { ...player, getVideoData: () => ({ video_id: "a", isLive: true }) },
+      "a",
+    ).duration,
+    0,
+  );
+});
 import { profileAt, seedOf } from "../src/wave.ts";
 
 test("Wave profiles interpolate local peaks and remain stable for each YouTube ID", () => {

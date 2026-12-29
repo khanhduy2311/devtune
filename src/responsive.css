@@ -1,11 +1,6 @@
 .app {
   --type: "Inter Variable", sans-serif;
 }
-.with-video .toast {
-  bottom: auto;
-  top: calc(var(--head) + 6px);
-  pointer-events: none;
-}
 .content {
   container-type: inline-size;
 }
@@ -429,38 +424,6 @@ h1 {
   .expanded .favorite {
     display: inline-flex;
   }
-  .video {
-    position: relative;
-    grid-row: 2;
-    grid-column: 1/-1;
-    bottom: auto;
-    right: auto;
-    max-width: 100%;
-    justify-self: center;
-    width: 100%;
-    border-radius: 0;
-    display: flex;
-    flex-direction: column;
-  }
-  .video .move {
-    display: none;
-  }
-  .video.left {
-    left: auto;
-  }
-  .app.with-video {
-    grid-template-rows: minmax(0, 1fr) auto var(--bar);
-  }
-  .embed {
-    height: 200px;
-  }
-  .video header {
-    height: 34px;
-  }
-  .video .error {
-    padding: 6px 10px;
-    font-size: 12px;
-  }
   .expanded .now .track-title strong {
     font-size: 18px;
   }
@@ -562,35 +525,6 @@ h1 {
   .hero-actions .circle {
     background: #130e2cb0;
   }
-  .app.with-video .hero {
-    min-height: unset;
-    padding: 10px 13px;
-    margin-bottom: 10px;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .app.with-video .hero h1 {
-    font-size: 17px;
-    max-width: 55%;
-    margin: 0;
-  }
-  .app.with-video .hero .stats,
-  .app.with-video .hero .eyebrow,
-  .app.with-video .hero .circle:nth-child(2) {
-    display: none;
-  }
-  .app.with-video .hero-actions {
-    margin: 0;
-  }
-  .app.with-video .hero .primary {
-    font-size: 0;
-    width: 35px;
-    gap: 0;
-  }
-  .app.with-video .add {
-    margin-top: 0;
-  }
 }
 @media (max-width: 440px) {
   .table {
@@ -645,18 +579,6 @@ h1 {
   }
   .lists {
     min-height: 140px;
-  }
-  .with-video .video {
-    position: fixed;
-    bottom: var(--bar);
-    right: 0;
-    width: min(360px, 65vw);
-  }
-  .with-video .player {
-    grid-row: 3;
-  }
-  .app.with-video {
-    grid-template-rows: minmax(0, 1fr) 0 var(--bar);
   }
   .expanded {
     justify-content: flex-start;

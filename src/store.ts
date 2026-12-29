@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { lookupVideo } from "./youtube";
 import demo from "./demo.json";
 import {
   getIds,
@@ -112,9 +113,24 @@ export function like(id: string) {
     likes: likes.includes(id) ? likes.filter((k) => k !== id) : [id, ...likes],
   });
 }
+const fetching = new Set<string>();
 export async function metadata(id: string) {
   const video = lib().tracks[id]?.video;
-  if (!video) return;
+  if (!video || fetching.has(id)) return;
+  fetching.add(id);
+  if (lib().tracks[id].timing === "unavailable")
+    updateTrack(id, { timing: undefined });
+  const duration = lookupVideo(video).then((info) => {
+    const t = lib().tracks[id];
+    if (!t || t.video !== video) return;
+    if (info?.live) updateTrack(id, { duration: 0, timing: "live" });
+    else if (info?.duration)
+      updateTrack(id, { duration: info.duration, timing: undefined });
+    else if (!t.duration && t.timing !== "live")
+      updateTrack(id, { timing: "unavailable" });
+    if (info?.title && !t.custom && t.title.startsWith("YouTube · "))
+      updateTrack(id, { title: info.title, author: info.author || t.author });
+  });
   try {
     const response = await fetch(
       "https://www.youtube.com/oembed?format=json&url=" +
@@ -129,7 +145,15 @@ export async function metadata(id: string) {
         author: data.author_name || "YouTube",
       });
   } catch {
-    /* The embedded player can supply metadata later. */
+    /* The IFrame API also supplies a channel and title in most cases. */
+  } finally {
+    await duration;
+    fetching.delete(id);
+  }
+}
+export function fillMissingTimes() {
+  for (const track of Object.values(lib().tracks)) {
+    if (track.video && !track.duration) void metadata(track.id);
   }
 }
 export function addLinks(text: string, target: string) {

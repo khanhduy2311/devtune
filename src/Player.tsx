@@ -15,7 +15,6 @@ import {
   LoaderCircle,
   X,
   ExternalLink,
-  ArrowLeftRight,
 } from "lucide-react";
 import { useLib, usePlayer, lib, state } from "./store";
 import { link, type Track } from "./model";
@@ -33,24 +32,33 @@ import {
 } from "./playback";
 import { Cover, Favorite, TrackTitle, styleVar, Equalizer } from "./ui";
 import { Timeline, nextWaveStyle } from "./Waveform";
-function Video({ t, token }: { t: Track; token: number }) {
+export function Video({ t, token }: { t: Track; token: number }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [left, setLeft] = useState(false);
+  const loading = usePlayer((p) => p.loading),
+    playing = usePlayer((p) => p.playing);
   const error = usePlayer((p) => p.error);
   useEffect(() => mountVideo(ref.current!, t.video!, token), [t.video, token]);
   return (
-    <aside className={"video " + (left ? "left" : "")}>
+    <section className="video" aria-label="Trình phát YouTube">
       <header>
-        <a href={link(t.video!)} target="_blank" rel="noreferrer">
-          YouTube <ExternalLink size={14} />
-        </a>
-        <button
-          className="icon move"
-          title="Chuyển vị trí video"
-          onClick={() => setLeft(!left)}
+        <span className="window-dots" aria-hidden>
+          <i />
+          <i />
+          <i />
+        </span>
+        <a
+          href={link(t.video!)}
+          target="_blank"
+          rel="noreferrer"
+          title="Mở trên YouTube"
         >
-          <ArrowLeftRight />
-        </button>
+          youtube.com <ExternalLink size={14} />
+        </a>
+        {loading ? (
+          <LoaderCircle className="spin" size={14} />
+        ) : playing ? (
+          <Equalizer />
+        ) : null}
         <button
           className="icon"
           title="Đóng và dừng video"
@@ -65,11 +73,11 @@ function Video({ t, token }: { t: Track; token: number }) {
           {error} <button onClick={toggle}>Thử lại</button>
         </div>
       )}
-    </aside>
+    </section>
   );
 }
 export function Player({ queue }: { queue: () => void }) {
-  const { current, token, random, loop, loading, playing, round, error } =
+  const { current, random, loop, loading, playing, round, error } =
     usePlayerWithoutTime();
   const t = useLib((l) => l.tracks[current]);
   const v = useLib((l) => l.volume);
@@ -120,7 +128,6 @@ export function Player({ queue }: { queue: () => void }) {
   }, []);
   return (
     <>
-      {t?.video && token > 0 && <Video t={t} token={token} />}
       {!!error && !t?.video && <div className="toast">{error}</div>}
       <footer className={"player " + (expanded ? "expanded" : "")}>
         {expanded && (
@@ -137,8 +144,17 @@ export function Player({ queue }: { queue: () => void }) {
             <>
               <button
                 className="now-title"
-                title={t.video ? "Phát hoặc tạm dừng" : "Mở rộng trình phát"}
-                onClick={() => (t.video ? toggle() : setBig(!big))}
+                title={
+                  t.video ? "Đến trình phát YouTube" : "Mở rộng trình phát"
+                }
+                onClick={() => {
+                  if (!t.video) setBig(!big);
+                  else if (state().token)
+                    document
+                      .querySelector(".video")
+                      ?.scrollIntoView({ block: "nearest" });
+                  else toggle();
+                }}
               >
                 <Cover track={t} />
                 <TrackTitle track={t} />
@@ -241,14 +257,13 @@ export function Player({ queue }: { queue: () => void }) {
 }
 function usePlayerWithoutTime() {
   const current = usePlayer((s) => s.current),
-    token = usePlayer((s) => s.token),
     random = usePlayer((s) => s.random),
     loop = usePlayer((s) => s.loop),
     playing = usePlayer((s) => s.playing),
     loading = usePlayer((s) => s.loading),
     round = usePlayer((s) => s.round),
     error = usePlayer((s) => s.error);
-  return { current, token, random, loop, playing, loading, round, error };
+  return { current, random, loop, playing, loading, round, error };
 }
 export function Queue({ close }: { close: () => void }) {
   const queue = usePlayer((s) => s.queue),

@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { createRoot } from "react-dom/client";
 import {
   Library,
@@ -34,6 +40,7 @@ import {
   Clipboard,
   Repeat2,
   Terminal,
+  RefreshCw,
 } from "lucide-react";
 import "@fontsource-variable/jetbrains-mono";
 import "@fontsource-variable/inter";
@@ -46,24 +53,37 @@ import {
   state,
   toast,
   addLinks,
+  fillMissingTimes,
+  metadata,
   updateTrack,
   like,
 } from "./store";
-import { clock, link, getIds, norm, reorder, type Track } from "./model";
+import {
+  clock,
+  link,
+  getIds,
+  norm,
+  reorder,
+  readVideos,
+  playlistTime,
+  type Track,
+} from "./model";
 import { start, toggle, unload } from "./playback";
 import {
   Cover,
   TrackTitle,
+  trackTime,
   Modal,
   Favorite,
   Equalizer,
   styleVar,
   themes,
 } from "./ui";
-import { Player, Queue } from "./Player";
+import { Player, Queue, Video } from "./Player";
 import { WaveOptions } from "./Waveform";
 import "./style.css";
 import "./responsive.css";
+import "./stage.css";
 const nav = [
   ["library", "Thư viện", Library],
   ["likes", "Yêu thích", Heart],
@@ -122,7 +142,16 @@ function App() {
           ? tracks[b].duration - tracks[a].duration
           : tracks[b].plays - tracks[a].plays,
     );
-  const seconds = ids.reduce((s, id) => s + tracks[id].duration, 0);
+  const timing = playlistTime(ids.map((id) => tracks[id]));
+  const showVideo = !!(tracks[current]?.video && token);
+  useLayoutEffect(() => {
+    if (showVideo) scroll.current?.scrollTo(0, 0);
+  }, [token, showVideo]);
+  useEffect(() => {
+    fillMissingTimes();
+    window.addEventListener("online", fillMissingTimes);
+    return () => window.removeEventListener("online", fillMissingTimes);
+  }, []);
   const isPlaying = playing && source === view && ids.includes(current);
   function close() {
     show("");
@@ -144,6 +173,11 @@ function App() {
   function play(id: string) {
     if (id === current && source === view) toggle();
     else start(view, id, state().random, ids);
+  }
+  function pasteLinks(value: string) {
+    const parsed = readVideos(value);
+    if (parsed.ids.length && !parsed.invalid) enter(value);
+    else setText(value);
   }
   function enter(value: string) {
     if (addLinks(value, view)) {
@@ -424,59 +458,86 @@ function App() {
         </header>
         <article ref={scroll}>
           <div className="content">
-            <section className={"hero scene" + (list?.cover ?? 0)}>
-              <div className="eyebrow">
-                <Terminal size={17} strokeWidth={2.5} />
-                {list ? "Playlist" : "Bộ sưu tập"}
-              </div>
-              <h1 title={title} className={title.length > 16 ? "long" : ""}>
-                {title}
-                <span>_</span>
-              </h1>
-              <div className="stats">
-                <Music2 size={15} />
-                {ids.length} bài hát
-                {!!seconds && (
-                  <>
-                    <i />
+            <div className="stage">
+              <section className={"hero scene" + (list?.cover ?? 0)}>
+                <div className="eyebrow">
+                  <Terminal size={17} strokeWidth={2.5} />
+                  {list ? "Playlist" : "Bộ sưu tập"}
+                </div>
+                <h1 title={title} className={title.length > 16 ? "long" : ""}>
+                  {title}
+                  <span>_</span>
+                </h1>
+                <div className="stats" aria-live="polite">
+                  <span>
+                    <Music2 size={15} />
+                    {ids.length} bài hát
+                  </span>
+                  <span
+                    className="total"
+                    title="Tổng thời lượng mỗi bài một lượt"
+                  >
                     <Clock3 size={14} />
-                    {ids.every((id) => tracks[id].duration) ? "" : "≥ "}
-                    {Math.max(1, Math.round(seconds / 60))} phút
-                  </>
-                )}
-              </div>
-              <div className="hero-actions">
-                <button
-                  className="primary"
-                  disabled={!ids.length}
-                  onClick={() =>
-                    isPlaying ? toggle() : start(view, undefined, false, ids)
-                  }
-                >
-                  {isPlaying ? (
-                    <Pause size={16} fill="currentColor" />
-                  ) : (
-                    <Play size={16} fill="currentColor" />
+                    {timing.pending
+                      ? "Đang tính…"
+                      : (timing.live || timing.missing ? "Đã biết " : "Tổng ") +
+                        clock(timing.total)}
+                  </span>
+                  {!timing.pending && timing.total !== timing.withRepeats && (
+                    <span
+                      className="with-repeats"
+                      title="Tổng thời lượng tính cả các lượt lặp đã đặt"
+                    >
+                      <Repeat2 size={15} />
+                      Gồm lặp {clock(timing.withRepeats)}
+                    </span>
                   )}
-                  {isPlaying ? "Tạm dừng" : "Phát tất cả"}
-                </button>
-                <button
-                  className="circle"
-                  title="Phát trộn playlist"
-                  disabled={!ids.length}
-                  onClick={() => start(view, undefined, true, ids)}
-                >
-                  <Shuffle size={18} />
-                </button>
-                <button
-                  className="circle"
-                  title="Tùy chọn playlist"
-                  onClick={() => open("playlist")}
-                >
-                  <Ellipsis />
-                </button>
-              </div>
-            </section>
+                  {!!timing.live && <span>{timing.live} trực tiếp</span>}
+                  {!!timing.missing && (
+                    <button
+                      type="button"
+                      title="Tải lại thời lượng còn thiếu"
+                      onClick={fillMissingTimes}
+                    >
+                      <RefreshCw size={14} />
+                      {timing.missing} bài chưa rõ
+                    </button>
+                  )}
+                </div>
+                <div className="hero-actions">
+                  <button
+                    className="primary"
+                    disabled={!ids.length}
+                    onClick={() =>
+                      isPlaying ? toggle() : start(view, undefined, false, ids)
+                    }
+                  >
+                    {isPlaying ? (
+                      <Pause size={16} fill="currentColor" />
+                    ) : (
+                      <Play size={16} fill="currentColor" />
+                    )}
+                    {isPlaying ? "Tạm dừng" : "Phát tất cả"}
+                  </button>
+                  <button
+                    className="circle"
+                    title="Phát trộn playlist"
+                    disabled={!ids.length}
+                    onClick={() => start(view, undefined, true, ids)}
+                  >
+                    <Shuffle size={18} />
+                  </button>
+                  <button
+                    className="circle"
+                    title="Tùy chọn playlist"
+                    onClick={() => open("playlist")}
+                  >
+                    <Ellipsis />
+                  </button>
+                </div>
+              </section>
+              {showVideo && <Video t={tracks[current]} token={token} />}
+            </div>
             {(list || view === "library") && (
               <form
                 className="add"
@@ -517,7 +578,7 @@ function App() {
                       const after = text.slice(
                         field.selectionEnd ?? text.length,
                       );
-                      setText([before, v, after].filter(Boolean).join(" "));
+                      pasteLinks([before, v, after].filter(Boolean).join(" "));
                     }}
                   />
                   {text ? (
@@ -536,7 +597,7 @@ function App() {
                       type="button"
                       onClick={async () => {
                         try {
-                          setText(
+                          pasteLinks(
                             (await navigator.clipboard.readText()).replace(
                               /\s+/g,
                               " ",
@@ -611,8 +672,23 @@ function App() {
                       <Cover track={t} />
                       <TrackTitle track={t} />
                     </button>
-                    <span className="duration">
-                      {t.duration ? clock(t.duration) : "--:--"}
+                    <span
+                      className={
+                        "duration " +
+                        (!t.duration && !t.timing ? "pending" : "")
+                      }
+                    >
+                      {t.timing === "unavailable" ? (
+                        <button
+                          title="Tải lại thời lượng"
+                          onClick={() => metadata(id)}
+                        >
+                          <RefreshCw size={14} />
+                          {trackTime(t)}
+                        </button>
+                      ) : (
+                        trackTime(t)
+                      )}
                     </span>
                     <div
                       className="stepper"

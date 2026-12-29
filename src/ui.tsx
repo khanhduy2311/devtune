@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode, type CSSProperties } from "react";
 import { Heart, X } from "lucide-react";
 import { useLib, like } from "./store";
-import type { Track } from "./model";
+import { clock, type Track } from "./model";
 export function Cover({ n = 0, track }: { n?: number; track?: Track }) {
   const k = track?.cover ?? n;
   return (
@@ -84,11 +84,19 @@ export function Modal({
 export const styleVar = (name: string, value: string) =>
   ({ ["--" + name]: value }) as CSSProperties;
 export const themes = ["#b69aff", "#67debb", "#ff97bf", "#7abaff", "#ffb474"];
+export function trackTime(track: Track) {
+  if (track.timing === "live") return "LIVE";
+  if (track.duration) return clock(track.duration);
+  return track.timing === "unavailable" ? "--:--" : "…";
+}
 export function TrackTitle({ track }: { track: Track }) {
   return (
     <span className="track-title">
       <strong>{track.title}</strong>
-      <small>{track.author}</small>
+      <small>
+        <span className="mobile-time">{trackTime(track)} · </span>
+        {track.author}
+      </small>
     </span>
   );
 }

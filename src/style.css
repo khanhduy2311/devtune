@@ -479,13 +479,7 @@ h1 span {
   font: 450 13px var(--type);
   color: #d2cde1;
 }
-.stats i {
-  width: 3px;
-  height: 3px;
-  background: #b4accb;
-  border-radius: 50%;
-  margin: 0 4px;
-}
+
 .hero-actions {
   margin-top: 24px;
   display: flex;
@@ -852,35 +846,6 @@ h1 span {
 }
 .expanded .expand {
   display: none;
-}
-.video {
-  position: fixed;
-  right: 20px;
-  bottom: calc(var(--bar) + 12px);
-  z-index: 5;
-  background: var(--panel);
-  border: 1px solid #383842;
-  width: 360px;
-  max-width: 100%;
-  border-radius: 12px;
-  box-shadow: 0 8px 32px #000a;
-  overflow: hidden;
-}
-.video.left {
-  left: 20px;
-  right: auto;
-}
-.video header {
-  display: flex;
-  align-items: center;
-  padding: 3px 8px 3px 14px;
-  font-size: 13px;
-}
-.video a {
-  margin-right: auto;
-}
-.embed {
-  height: 202px;
 }
 .error {
   font-size: 13px;

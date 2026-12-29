@@ -1,38 +1,14 @@
+import { loadApi, readVideoInfo } from "./youtube";
 import { afterEnd, getIds, shuffle } from "./model";
 import { edit, lib, patch, state, toast, updateTrack } from "./store";
 import { attachMeter } from "./meter";
 
 const audio = new Audio();
 let yt: YT.Player | undefined;
-let api: Promise<void> | undefined;
 let pendingPlay = false;
 let timeout: number;
 let lastVolume = 70;
 let ytReady = false;
-function loadApi() {
-  if (window.YT?.Player) return Promise.resolve();
-  if (!api)
-    api = new Promise<void>((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = "https://www.youtube.com/iframe_api";
-      const timer = window.setTimeout(() => reject(new Error()), 12000);
-      Object.assign(window, {
-        onYouTubeIframeAPIReady: () => {
-          clearTimeout(timer);
-          resolve();
-        },
-      });
-      script.onerror = () => {
-        clearTimeout(timer);
-        reject(new Error());
-      };
-      document.head.append(script);
-    }).catch((e) => {
-      api = undefined;
-      throw e;
-    });
-  return api;
-}
 function fail(message: string) {
   clearTimeout(timeout);
   pendingPlay = false;
@@ -51,13 +27,19 @@ function refreshVideo() {
   if (!ytReady || !yt) return;
   const id = state().current,
     t = lib().tracks[id];
-  const duration = Math.floor(yt.getDuration() || 0);
-  const data = yt.getVideoData?.();
-  if (!t?.video || (data?.video_id && data.video_id !== t.video)) return;
-  if (duration && t.duration !== duration) updateTrack(id, { duration });
+  if (!t?.video) return;
+  const data = readVideoInfo(yt, t.video);
+  if (!data) return;
+  if (data.live && t.timing !== "live")
+    updateTrack(id, { duration: 0, timing: "live" });
+  else if (
+    data.duration &&
+    (t.timing || !t.duration || Math.abs(t.duration - data.duration) > 1)
+  )
+    updateTrack(id, { duration: data.duration, timing: undefined });
   if (
     !t.custom &&
-    data?.title &&
+    data.title &&
     (t.title !== data.title || (data.author && data.author !== t.author))
   )
     updateTrack(id, { title: data.title, author: data.author || t.author });
