@@ -3,6 +3,7 @@ import { norm, type Track } from "./model.ts";
 
 export { themeNames } from "./theme.ts";
 export const commandHelp = [
+  ["focus", "Mở phòng tập trung, việc và ghi chú"],
   ["focus 25m", "Xếp nhạc cho 25 phút tập trung"],
   ["play", "Phát một bài hoặc playlist"],
   ["repeat 3", "Đặt 3 lượt cho bài hiện tại"],

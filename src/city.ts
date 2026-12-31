@@ -134,12 +134,19 @@ export function skyAt(hour: number, mode: Wallpaper, cover: number) {
 export function roofPosition(
   w: number,
   h: number,
-  layout: "wide" | "compact" | "stacked",
+  layout: "wide" | "compact" | "stacked" | "desk",
 ) {
   // In a stacked video layout the player controls occupy the first row.
   // Reserve the end of the second row for the pet, even on multi-line stats.
   if (layout === "stacked")
     return { cx: w - 26, floorY: h - 5, sprite: min(24, h * 0.38) };
+  // Leave space for the notepad beside the clock.
+  if (layout === "desk")
+    return {
+      cx: round(w * (w < 590 ? 0.48 : 0.57)),
+      floorY: round(h * 0.89),
+      sprite: min(w * 0.1, h * 0.17),
+    };
   const compact = layout === "compact";
   const tall = w / h < 1.28;
   return {

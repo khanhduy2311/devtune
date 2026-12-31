@@ -154,11 +154,11 @@ export function MusicTerminal({
         ),
       );
     else if (name === "focus") {
+      add("focus", "Mở phòng tập trung, việc và ghi chú");
       add("focus 25m", "Xếp nhạc cho 25 phút");
       add("focus 50m --no-repeat", "Mỗi bài tối đa một lượt");
       const t = l.tracks[ids[ids.length - 1]];
       if (t) add('focus 25m --end "' + t.title + '"', "Chọn bài kết");
-      add("focus", "Tùy chỉnh trước khi nghe");
     }
     examples.forEach(([cmd, hint]) => add(cmd, hint));
   }
@@ -276,7 +276,7 @@ export function MusicTerminal({
       }
       case "focus": {
         if (!arg) {
-          open("focus");
+          open("desk");
           break;
         }
         if (choice === "stop") {

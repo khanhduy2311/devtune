@@ -4,6 +4,7 @@ import { syncNow, useSync, eraseCloud } from "../sync/client";
 import { signOut, storageKey } from "./session";
 import { useCatalog, readable } from "./catalog";
 import { GoogleButton } from "./GoogleButton";
+import { forgetDesk } from "../desk/state";
 import { removeAccountStats } from "../listenStore";
 
 export function ConnectedAccount() {
@@ -33,6 +34,7 @@ export function ConnectedAccount() {
       ])
         localStorage.removeItem(storageKey(k));
       removeAccountStats();
+      forgetDesk();
       indexedDB.deleteDatabase(storageKey("devtune-audio"));
       await signOut(true);
     } catch (err) {
@@ -84,9 +86,9 @@ export function ConnectedAccount() {
             <>
               <p>
                 Xóa vĩnh viễn thư viện DevTune của tài khoản trên máy này và
-                trên mây, gồm cả bản sao tệp trên máy và Pixel Pet, rồi gỡ quyền
-                Google? Dữ liệu gốc trên YouTube và bản lưu cục bộ ở thiết bị
-                khác vẫn còn.
+                trên mây, gồm cả bản sao tệp trên máy, ghi chú, việc trong Focus
+                và Pixel Pet, rồi gỡ quyền Google? Dữ liệu gốc trên YouTube và
+                bản lưu cục bộ ở thiết bị khác vẫn còn.
               </p>
               <button
                 className="action danger"

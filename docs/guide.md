@@ -57,9 +57,34 @@ DevTune gửi các video YouTube liên tiếp cùng số lượt đã đặt và
 
 ## Focus Mode
 
-Mở playlist, chọn **Focus**, đặt thời gian từ 1 đến 180 phút và chọn bài kết nếu muốn. Có sẵn các mốc 15, 25, 45 và 50 phút. Bỏ chọn **Tối đa 2 lượt/bài** để mỗi bài chỉ xuất hiện một lần.
+[Mở phòng Focus](https://devtune-six.vercel.app/?focus=1) hoặc chọn **Focus** cạnh nút phát trên playlist. Trên màn hình hẹp, tìm biểu tượng đồng hồ bấm giờ. Bạn có thể mở phòng khi đang nghe nhạc hoặc khi thư viện trống.
 
-Focus chọn các bài trọn vẹn có tổng thời lượng gần nhất với thời gian đã đặt mà vẫn nằm trong giới hạn đó. Nếu hai cách xếp dài bằng nhau, [thuật toán](../src/focus.ts) ưu tiên cách ít lặp hơn. Mỗi lần bạn chuyển sang bài tiếp theo, Focus tính lại phần nhạc còn lại. Nhạc dừng ở cuối phiên.
+### Đếm giờ
+
+1. Chọn **Tập trung** rồi nhấn **Bắt đầu**. Mặc định bạn làm việc 25 phút, nghỉ ngắn 5 phút và nghỉ dài 15 phút sau mỗi 4 phiên tập trung.
+2. Bấm vào dãy số để đổi từng mốc từ 1 đến 180 phút, bật tắt chuông hoặc **Tự chuyển phiên**. Khi bật, đồng hồ tự chạy qua các lượt làm việc và nghỉ rồi dừng sau lượt nghỉ dài. Khi tắt, bạn tự bắt đầu lượt tiếp theo.
+3. **Tạm dừng** giữ lại thời gian còn lại. **Đặt lại** đưa đồng hồ về đầu lượt. **Bỏ qua phiên** chọn lượt kế tiếp. Chỉ các lượt tập trung hoàn thành đủ giờ mới được cộng vào **Hôm nay**, theo ngày kết thúc.
+
+Dùng nút hình ảnh để đổi cảnh, nút sổ tay để ẩn hoặc hiện bảng bên cạnh. Nhấn <kbd>F</kbd> để chuyển toàn màn hình nếu trình duyệt hỗ trợ. Nhấn <kbd>Esc</kbd> để rời ô soạn thảo, thu gọn hoặc quay về thư viện.
+
+Đồng hồ vẫn chạy khi bạn về thư viện. Bấm thời gian cạnh ô tìm kiếm để quay lại. Khi tải lại trang, DevTune tính thời gian còn lại từ mốc kết thúc đã lưu. Nếu trình duyệt tạm ngưng tab hoặc máy ngủ, chuông có thể trễ hoặc im lặng. Khi mở lại, đồng hồ sẽ cập nhật theo thời gian đã trôi qua.
+
+### Việc và ghi chú
+
+- Gõ một việc rồi nhấn <kbd>Enter</kbd>. Bấm tên để sửa, dùng mũi tên để đổi thứ tự và ghim việc muốn làm trước. Mục tiêu hiện ngay dưới đồng hồ.
+- Đánh dấu xong tại mục tiêu hoặc trong danh sách. **Dọn** cất các việc đã xong khỏi danh sách. Bấm mũi tên hoàn tác để lấy lại việc vừa xóa trước khi tải lại trang.
+- Chọn **Ghi chú** trên điện thoại. Trên máy tính, bấm biểu tượng mở rộng nếu muốn dành cả bảng bên phải để viết.
+- Nút tải xuống trong **Ghi chú** tạo tệp Markdown gồm nội dung ghi chú và danh sách việc kèm dấu hoàn thành.
+
+Sổ tay, cảnh của phòng, đồng hồ và số phiên đã hoàn thành được lưu riêng cho khách và mỗi tài khoản trên trình duyệt này. Các mục đó không đồng bộ qua thiết bị và không nằm trong bản sao SQLite. Hãy tải tệp Markdown trước khi xóa dữ liệu trang.
+
+### Xếp nhạc trong phòng
+
+Chọn **Xếp nhạc** với playlist có bài. DevTune gợi ý số phút còn lại trên đồng hồ, làm tròn lên phút tiếp theo. Bạn có thể đặt 1 đến 180 phút và chọn bài kết. Bỏ chọn **Tối đa 2 lượt/bài** để mỗi bài chỉ xuất hiện một lần.
+
+Khi đồng hồ đang chờ bắt đầu và hai thời lượng bằng nhau, chọn **Bắt đầu đồng hồ cùng nhạc** để khởi động cả hai. Sau đó bạn có thể tạm dừng nhạc và đồng hồ riêng. Nếu bạn đang nghe playlist thông thường, việc vào hay rời Focus vẫn giữ bài đang phát.
+
+Focus chọn các bài trọn vẹn có tổng thời lượng gần nhất với thời gian đã đặt mà vẫn nằm trong giới hạn đó. Nếu hai cách xếp dài bằng nhau, [thuật toán](../src/focus.ts) ưu tiên cách ít lặp hơn. Mỗi lần bạn chuyển sang bài tiếp theo, Focus tính lại phần nhạc còn lại. Nhạc dừng sau lượt cuối của hàng đợi này.
 
 Thời lượng dự kiến chỉ tính thời gian của các bài hát. Quảng cáo, thời gian tải và các lần tạm dừng có thể khiến phiên kết thúc muộn hơn.
 
@@ -94,9 +119,10 @@ Nhấn <kbd>Ctrl</kbd> + <kbd>K</kbd> hoặc <kbd>⌘</kbd> + <kbd>K</kbd>. Trê
 | `play An Thần` | Tìm và phát theo tên bài hoặc playlist. Có thể gõ không dấu. |
 | `shuffle test` | Phát trộn playlist *test*. |
 | `repeat 5` | Đặt tổng số lượt của bài đang nghe thành 5. |
+| `focus` | Mở phòng tập trung với đồng hồ và sổ tay. |
 | `focus 25m --end "Vết Mưa"` | Dành bài cuối cho *Vết Mưa* khi đang mở *test*. |
 | `focus 50m --no-repeat` | Xếp tối đa một lượt mỗi bài cho phiên 50 phút. |
-| `focus stop` | Kết thúc phiên Focus. |
+| `focus stop` | Dừng danh sách nhạc Focus. Đồng hồ vẫn chạy. |
 | `sleep 30m`, `sleep off` | Hẹn giờ tạm dừng hoặc hủy hẹn giờ. |
 | `volume 65`, `prev`, `next`, `pause` | Chỉnh âm lượng, về bài trước, chuyển bài, tạm dừng. |
 | `theme cyberpunk`, `wallpaper rain`, `wave pixel` | Đổi màu chủ đạo, bật cảnh mưa đêm hoặc chuyển sang sóng pixel. |
@@ -119,7 +145,7 @@ Nếu đang gõ trong ô tìm kiếm, nhấn <kbd>Esc</kbd> trước khi dùng p
 | <kbd>↑</kbd> <kbd>↓</kbd> | Tăng hoặc giảm âm lượng 5% |
 | <kbd>M</kbd> | Tắt hoặc bật tiếng |
 | <kbd>W</kbd> | Đổi giữa sóng cột, dải và pixel |
-| <kbd>F</kbd> | Mở hoặc thoát phòng nghe toàn màn hình |
+| <kbd>F</kbd> | Trong thư viện, mở hoặc thoát phòng nghe. Trong Focus, bật hoặc tắt toàn màn hình. |
 
 Trong **Tùy chỉnh**, bạn có thể đổi tên, ảnh đại diện, màu, kiểu sóng âm và hình nền. DevTune tích hợp sẵn hai phông chữ JetBrains Mono và Inter. Chọn **Theo giờ** để bầu trời đổi màu theo giờ địa phương. Các cảnh khác gồm thành phố neon, mưa đêm và ảnh tĩnh.
 
@@ -160,7 +186,7 @@ Nếu dùng tài khoản khách, hãy ghép hai thiết bị bằng mã.
 | Đồng bộ giữa các máy | Giữ riêng trên từng máy |
 | --- | --- |
 | Playlist, thứ tự, lượt phát từng bài, mục yêu thích, thông tin bài mẫu và video YouTube | Tệp nhạc cá nhân, lịch sử nghe, lịch sử lệnh |
-| Tên, ảnh đại diện, phông chữ, màu, sóng âm, hình nền và tùy chọn chuyển động | Âm lượng, chế độ lặp cả danh sách, vị trí nghe, hẹn giờ, phiên Focus |
+| Tên, ảnh đại diện, phông chữ, màu, sóng âm, hình nền và tùy chọn chuyển động | Âm lượng, chế độ lặp cả danh sách, vị trí nghe, hẹn giờ, đồng hồ và sổ tay Focus |
 
 DevTune lưu trên trình duyệt ngay khi bạn sửa, rồi gộp các thay đổi để gửi sau khoảng 8 giây với tài khoản Google hoặc 3 giây với mã ghép. Chờ trạng thái **Đã đồng bộ** trước khi đóng tab. Nhấn **Đồng bộ ngay** trên máy thứ hai để lấy bản mới nhất.
 

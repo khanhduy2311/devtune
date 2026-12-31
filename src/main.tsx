@@ -103,6 +103,7 @@ import {
   makeStatic,
 } from "./SmartPlaylist";
 import { BackupPanel } from "./backup/BackupPanel";
+import { DeskStatus } from "./desk/DeskStatus";
 import { FloatingPlayer } from "./FloatingPlayer";
 import { WaveOptions } from "./Waveform";
 import { FocusBar, FocusDialog } from "./FocusMode";
@@ -146,6 +147,7 @@ const shortcuts = [
   ["Toàn màn hình", "F"],
   ["Đóng cửa sổ", "Esc"],
 ];
+const Workspace = lazy(() => import("./desk/Workspace"));
 const PetUniverse = lazy(() =>
   import("./PetUniverse").then((m) => ({ default: m.PetUniverse })),
 );
@@ -170,6 +172,9 @@ function App() {
     ),
     [target, setTarget] = useState(""),
     [drawer, setDrawer] = useState(false),
+    [desk, setDesk] = useState(
+      () => new URLSearchParams(location.search).get("focus") === "1",
+    ),
     [sort, setSort] = useState(0);
   const search = useRef<TerminalHandle>(null),
     scroll = useRef<HTMLElement>(null);
@@ -214,8 +219,8 @@ function App() {
   const timing = playlistTime(ids.map((id) => tracks[id]));
   const showVideo = !!(tracks[current]?.video && token);
   useLayoutEffect(() => {
-    if (showVideo) scroll.current?.scrollTo(0, 0);
-  }, [token, showVideo]);
+    if (showVideo && !desk) scroll.current?.scrollTo(0, 0);
+  }, [token, showVideo, desk]);
   useEffect(() => {
     fillMissingTimes();
     window.addEventListener("online", fillMissingTimes);
@@ -225,21 +230,40 @@ function App() {
     playing && source === view && (!!list?.smart || ids.includes(current));
   useEffect(() => {
     const url = new URL(location.href);
+    if (desk) url.searchParams.set("focus", "1");
+    else url.searchParams.delete("focus");
     const slug = Object.entries(l.installedPlaylists ?? {}).find(
       ([, id]) => id === view,
     )?.[0];
     if (slug) url.searchParams.set("playlist", slug);
     else url.searchParams.delete("playlist");
     if (url.href !== location.href) window.history.replaceState(null, "", url);
-  }, [view, l.installedPlaylists]);
+  }, [view, l.installedPlaylists, desk]);
   const { room, toggle: toggleRoom } = useRoom();
   useLayoutEffect(() => {
     scroll.current?.scrollTo(0, 0);
-  }, [room]);
+  }, [room, desk]);
   function close() {
     show("");
   }
+  function openDesk() {
+    close();
+    setDrawer(false);
+    search.current?.reset();
+    setDesk(true);
+  }
+  function exitDesk() {
+    setDesk(false);
+    if (document.fullscreenElement)
+      void document.exitFullscreen().catch(() => {});
+    requestAnimationFrame(() =>
+      document
+        .querySelector<HTMLButtonElement>(".focus-open")
+        ?.focus({ preventScroll: true }),
+    );
+  }
   function navigate(id: string) {
+    if (desk) exitDesk();
     edit({ view: id });
     setDrawer(false);
     setSort(0);
@@ -249,6 +273,7 @@ function App() {
     scroll.current?.scrollTo(0, 0);
   }
   function open(key: string, id = "") {
+    if (key === "desk") return openDesk();
     setDrawer(false);
     setTarget(id);
     show(key);
@@ -310,6 +335,7 @@ function App() {
   }
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (document.querySelector(".app.desk-view")) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         close();
@@ -328,12 +354,10 @@ function App() {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, []);
-  useEffect(() => {
-    document.title =
-      playing && tracks[current]
-        ? tracks[current].title + " · DevTune"
-        : "DevTune — " + title;
-  }, [playing, current, tracks, title]);
+  const pageTitle =
+    playing && tracks[current]
+      ? tracks[current].title + " · DevTune"
+      : "DevTune — " + title;
   const canMove = view !== "history" && !list?.youtube && !list?.smart;
   const [moved, announce] = useState("");
   function move(index: number, delta: -1 | 1, button: HTMLButtonElement) {
@@ -418,6 +442,7 @@ function App() {
       className={
         "app " +
         (room ? "room " : "") +
+        (desk ? "desk-view " : "") +
         (l.mono ? "mono " : "") +
         (l.animated ? "motion " : "") +
         (playing ? "playing " : "") +
@@ -593,6 +618,7 @@ function App() {
             room={toggleRoom}
           />
           <SleepBadge />
+          <DeskStatus open={openDesk} title={pageTitle} />
           <button
             className="customize"
             aria-label="Theme Studio"
@@ -619,6 +645,23 @@ function App() {
         <article ref={scroll}>
           <div className="content">
             <div className="stage">
+              {desk && (
+                <Suspense
+                  fallback={
+                    <button className="dt-loading" onClick={exitDesk}>
+                      Đang mở Focus…
+                    </button>
+                  }
+                >
+                  <Workspace
+                    close={exitDesk}
+                    title={title}
+                    hasMusic={!!ids.length}
+                    openMusic={() => open("focus")}
+                    openPet={() => open("pet")}
+                  />
+                </Suspense>
+              )}
               <section className={"hero scene" + (list?.cover ?? 0)}>
                 <LiveScene
                   room={room}
@@ -705,10 +748,9 @@ function App() {
                   <button
                     type="button"
                     className="circle focus-open"
-                    title="Focus Mode"
+                    title="Mở phòng tập trung"
                     aria-label="Focus Mode"
-                    disabled={!ids.length}
-                    onClick={() => open("focus")}
+                    onClick={openDesk}
                   >
                     <Timer size={17} />
                     <span>Focus</span>
@@ -1040,7 +1082,11 @@ function App() {
           </div>
         </article>
       </main>
-      <Player queue={() => open("queue")} room={room} pet={() => open("pet")} />
+      <Player
+        queue={() => open("queue")}
+        room={room || desk}
+        pet={() => open("pet")}
+      />
       {modal === "youtube" && (
         <YouTubePanel close={close} navigate={navigate} target={target} />
       )}

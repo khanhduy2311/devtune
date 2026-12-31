@@ -21,6 +21,8 @@ import {
 } from "./focus";
 import { useLib, usePlayer, lib } from "./store";
 import { runFocus, endFocus, toggle } from "./playback";
+import { storageKey } from "./account/session";
+import { timerAction, useDeskClock } from "./desk/state";
 import { Cover, Modal } from "./ui";
 import "./focus.css";
 
@@ -33,7 +35,7 @@ function defaults(source: string, items: Track[]): FocusOptions {
   };
   try {
     const saved = JSON.parse(
-      localStorage.getItem("devtune-focus-" + source) ?? "null",
+      localStorage.getItem(storageKey("devtune-focus-" + source)) ?? "null",
     );
     if (
       saved &&
@@ -70,8 +72,20 @@ export function FocusDialog({
     [ids, tracks],
   );
   const [init] = useState(() => defaults(source, items));
-  const [duration, setDuration] = useState(String(init.minutes));
-  const [last, setLast] = useState(init.last);
+  const timer = useDeskClock((s) => s.timer);
+  const [duration, setDuration] = useState(() =>
+    String(
+      timer.status === "idle"
+        ? timer.settings[timer.phase]
+        : Math.ceil(useDeskClock.getState().seconds / 60),
+    ),
+  );
+  const [last, setLast] = useState(() =>
+    items.some((t) => t.id === init.last && t.duration <= Number(duration) * 60)
+      ? init.last
+      : "",
+  );
+  const [withClock, together] = useState(false);
   const [twice, setTwice] = useState(init.twice);
   const minutes = Number(duration);
   const valid =
@@ -88,16 +102,22 @@ export function FocusDialog({
     if (!ok || !runFocus(source, title, ids, { minutes, twice, last })) return;
     try {
       localStorage.setItem(
-        "devtune-focus-" + source,
+        storageKey("devtune-focus-" + source),
         JSON.stringify({ minutes, twice, last }),
       );
     } catch {
       /* Optional */
     }
+    if (
+      withClock &&
+      timer.status === "idle" &&
+      timer.settings[timer.phase] === minutes
+    )
+      timerAction({ type: "start" });
     close();
   }
   return (
-    <Modal title="Focus Mode" close={close}>
+    <Modal title="Xếp nhạc Focus" close={close}>
       <form
         className="focus-form"
         onSubmit={(e) => {
@@ -182,6 +202,17 @@ export function FocusDialog({
               />
               Tối đa 2 lượt/bài
             </label>
+            {timer.status === "idle" &&
+              timer.settings[timer.phase] === minutes && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={withClock}
+                    onChange={(e) => together(e.currentTarget.checked)}
+                  />
+                  Bắt đầu đồng hồ cùng nhạc
+                </label>
+              )}
           </div>
         </div>
         {ok ? (
@@ -234,13 +265,27 @@ export function FocusDialog({
             "Bỏ qua " +
               plan.skipped +
               " bài trực tiếp hoặc chưa rõ thời lượng. "}
-          Thời gian tính theo nhạc. Lượt lặp chỉ áp dụng trong phiên này.
+          Đồng hồ và nhạc chạy độc lập. Lượt lặp chỉ áp dụng cho lần xếp nhạc
+          này.
         </p>
         <button type="submit" className="primary" disabled={!ok}>
           <Play size={16} fill="currentColor" />
-          {session ? "Bắt đầu phiên mới" : "Bắt đầu Focus"}
+          {session ? "Phát danh sách mới" : "Phát nhạc"}
           {ok && " · " + clock(plan.total)}
         </button>
+        {session && (
+          <button
+            type="button"
+            className="action"
+            onClick={() => {
+              endFocus();
+              close();
+            }}
+          >
+            <Square size={15} />
+            Kết thúc nhạc Focus
+          </button>
+        )}
       </form>
     </Modal>
   );

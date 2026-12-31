@@ -9,7 +9,7 @@ import {
   Minimize2,
 } from "lucide-react";
 import { edit, useLib, lib, usePlayer, state, toast } from "./store";
-import { wallpapers } from "./model";
+import { wallpapers, type Wallpaper } from "./model";
 import { makeCity, skyAt, roofPosition } from "./city";
 import { ActivePet } from "./PixelPet";
 import { usePet } from "./petStore";
@@ -39,12 +39,17 @@ export function LiveScene({
   cover,
   room,
   openPet,
+  wallpaper,
+  hour: fixedHour,
 }: {
   cover: number;
   room: boolean;
   openPet?: () => void;
+  wallpaper?: Wallpaper;
+  hour?: number;
 }) {
-  const mode = useLib((l) => l.wallpaper),
+  const defaultMode = useLib((l) => l.wallpaper),
+    mode = wallpaper ?? defaultMode,
     animated = useLib((l) => l.animated);
   const ref = useRef<HTMLCanvasElement>(null);
   const roof = useRef<HTMLDivElement>(null);
@@ -92,7 +97,7 @@ export function LiveScene({
       last = 0;
       redraw();
     }
-    let sky = skyAt(new Date().getHours(), mode, cover);
+    let sky = skyAt(fixedHour ?? new Date().getHours(), mode, cover);
     function resize() {
       const width = el!.clientWidth,
         height = el!.clientHeight;
@@ -102,17 +107,18 @@ export function LiveScene({
       el!.width = Math.round(width / size);
       el!.height = Math.round(height / size);
       ctx!.imageSmoothingEnabled = false;
-      const hour = new Date().getHours();
+      const hour = fixedHour ?? new Date().getHours();
       sky = skyAt(hour, mode, cover);
       el!.dataset.sky = sky;
-      const stacked =
-        getComputedStyle(el!).getPropertyValue("--pet-layout").trim() ===
-        "stacked";
-      const layout = stacked
-        ? "stacked"
-        : !room && width < 530
-          ? "compact"
-          : "wide";
+      const preset = getComputedStyle(el!)
+        .getPropertyValue("--pet-layout")
+        .trim();
+      const layout =
+        preset === "desk" || preset === "stacked"
+          ? preset
+          : !room && width < 530
+            ? "compact"
+            : "wide";
       const position = roofPosition(el!.width, el!.height, layout);
       if (roof.current) {
         const { cx, floorY, sprite } = position;
@@ -133,7 +139,7 @@ export function LiveScene({
     ro.observe(el);
     io.observe(el);
     const clockTimer =
-      mode === "auto"
+      mode === "auto" && fixedHour === undefined
         ? setInterval(() => {
             if (skyAt(new Date().getHours(), mode, cover) !== sky) resize();
           }, 30000)
@@ -149,7 +155,7 @@ export function LiveScene({
       document.removeEventListener("visibilitychange", wake);
       reduced.removeEventListener("change", wake);
     };
-  }, [mode, animated, cover, room]);
+  }, [mode, animated, cover, room, fixedHour]);
   return mode === "still" ? null : (
     <>
       <canvas className="city" ref={ref} data-mode={mode} aria-hidden />
@@ -218,7 +224,7 @@ export function useRoom() {
         e.metaKey ||
         e.ctrlKey ||
         e.altKey ||
-        document.querySelector("dialog[open]") ||
+        document.querySelector("dialog[open],.app.desk-view") ||
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement ||
         e.target instanceof HTMLSelectElement

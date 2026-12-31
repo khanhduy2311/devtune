@@ -10,6 +10,7 @@
 
 <p align="center">
   <a href="https://devtune-six.vercel.app/"><strong>Mở DevTune</strong></a> ·
+  <a href="https://devtune-six.vercel.app/?focus=1">Mở Focus</a> ·
   <a href="https://devtune-six.vercel.app/?playlist=test" title="9 bài YouTube, tổng cộng 40:09">Nghe thử</a> ·
   <a href="#chạy-trên-máy">Chạy trên máy</a>
 </p>
@@ -25,6 +26,20 @@
 
 Chọn **Tạo playlist** rồi dán các link YouTube, mỗi link một dòng. Bấm biểu tượng tệp nhạc cạnh ô nhập để thêm bài từ máy. Muốn đổi thứ tự, dùng hai mũi tên ngay trên từng hàng.
 
+## Một phiên tập trung
+
+[Mở phòng Focus](https://devtune-six.vercel.app/?focus=1), viết một việc rồi nhấn <kbd>Enter</kbd>. Ghim việc muốn làm trước. Khi bạn đánh dấu xong dưới đồng hồ, DevTune hiện việc tiếp theo.
+
+<p align="center">
+  <a href="https://devtune-six.vercel.app/?focus=1">
+    <img src="docs/focus-space.png" width="100%" alt="Đồng hồ đếm ngược trên cửa sổ nhìn ra bến cảng. Bên phải là danh sách việc và sổ ghi chú, bên dưới là thanh phát nhạc.">
+  </a>
+</p>
+
+Mặc định mỗi phiên dài **25 phút**. Bấm vào đồng hồ để đổi thời lượng, bật chuông hoặc cho chạy liền bốn phiên xen kẽ giờ nghỉ. Chọn **Xếp nhạc** nếu muốn nghe một danh sách vừa với khoảng thời gian còn lại.
+
+Sổ tay tự lưu trên trình duyệt theo từng tài khoản. Nút tải xuống trong **Ghi chú** lưu cả ghi chú lẫn danh sách việc vào một tệp Markdown. [Cách dùng Focus](docs/guide.md#focus-mode)
+
 ## Xếp nhạc cho 25 phút
 
 Trong *Midnight Code*, mở Music Terminal bằng <kbd>Ctrl</kbd> + <kbd>K</kbd> (trên Mac dùng <kbd>⌘</kbd> + <kbd>K</kbd>). Gõ lệnh rồi nhấn <kbd>Enter</kbd>.
@@ -37,7 +52,7 @@ Focus chọn 6 trong 8 bài mẫu, xếp thành 9 lượt vừa tròn **25:00** 
 
 <p align="center">
   <img src="docs/terminal.png" width="32%" alt="Music Terminal gợi ý ba kiểu sóng âm khi gõ wave">
-  <img src="docs/focus.png" width="32%" alt="Focus Mode xếp sáu bài vừa đủ 25 phút, với Cursor After Midnight ở cuối">
+  <img src="docs/focus.png" width="32%" alt="Xếp nhạc Focus chọn sáu bài vừa đủ 25 phút, với Cursor After Midnight ở cuối">
   <img src="docs/room.png" width="32%" alt="Phòng nghe toàn màn hình với nền thành phố lúc hoàng hôn và sóng âm dạng dải">
 </p>
 
@@ -108,4 +123,4 @@ Mở [127.0.0.1:5217](http://127.0.0.1:5217/). Trên Windows, bạn cũng có th
 
 Tám bản nhạc mẫu lấy từ [Open Lo-Fi của btahir](https://github.com/btahir/open-lofi) theo [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Video YouTube chạy qua [IFrame Player API](https://developers.google.com/youtube/iframe_api_reference).
 
-[Cảnh thành phố](src/city.ts) được vẽ bằng Canvas. [Thú cưng](src/PetSprite.tsx) và [phụ kiện](src/PetGear.tsx) dùng SVG trên lưới 40 × 40. [Ảnh bìa tĩnh](docs/artwork.md) được tạo bằng ImageGen.
+[Cảnh thành phố](src/city.ts) được vẽ bằng Canvas. [Thú cưng](src/PetSprite.tsx) và [phụ kiện](src/PetGear.tsx) dùng SVG trên lưới 40 × 40. [Ảnh bìa tĩnh và góc học tập trong Focus](docs/artwork.md) được tạo bằng ImageGen.

@@ -136,7 +136,15 @@ export function Player({
   }, [t?.id, room]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.altKey || e.metaKey) return;
+      if (
+        e.defaultPrevented ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.metaKey ||
+        (e.target instanceof Element &&
+          e.target.closest(".dt-workspace, .dt-badge-open"))
+      )
+        return;
       const dialog = document.querySelector("dialog[open]");
       if (
         !e.repeat &&
@@ -196,7 +204,7 @@ export function Player({
                   t.video ? "Đến trình phát YouTube" : "Mở rộng trình phát"
                 }
                 onClick={() => {
-                  if (room) return;
+                  if (room && !t.video) return;
                   if (!t.video) setBig(!big);
                   else if (state().token)
                     document

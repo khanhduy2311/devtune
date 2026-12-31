@@ -1,0 +1,36 @@
+.dt-badge-open {
+  min-height: 32px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  font: 600 12px var(--mono);
+  background: var(--tint);
+  border: 1px solid var(--edge);
+  color: var(--accent);
+  border-radius: 16px;
+  padding: 0 11px;
+  gap: 6px;
+}
+.dt-badge-open:hover {
+  border-color: var(--accent);
+}
+.dt-loading {
+  background: var(--bg);
+  color: var(--accent);
+  padding: 20px;
+}
+@media (max-width: 900px) {
+  .top:has(.dt-badge-open) .customize,
+  .top:has(.dt-badge-open):has(.sleep-badge) .profile {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .top:has(.search:focus-within) .dt-badge-open {
+    display: none;
+  }
+  .dt-badge-open {
+    font-size: 11px;
+    gap: 4px;
+    padding: 0 8px;
+  }
+}

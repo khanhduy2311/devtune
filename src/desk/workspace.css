@@ -1,0 +1,1464 @@
+/* The video stays mounted in the same stage when entering and leaving Focus. */
+.app.desk-view {
+  --side-w: 0px;
+  --gutter: 0px;
+  --desk-tint: color-mix(in srgb, var(--accent) 65%, white);
+  --desk-border: 1px solid #e1d8ff33;
+  --desk-shade: #100e29a6;
+  --desk-blur: blur(18px) saturate(125%);
+  --desk-height: calc(100dvh - var(--bar));
+  --desk-pad: clamp(20px, 2.6vw, 52px);
+}
+.app.desk-view :is(.sidebar, .scrim, .top, .player .expand),
+.app.desk-view .content > :not(.stage),
+.app.desk-view .stage > .hero {
+  display: none;
+}
+.app.desk-view main {
+  grid-area: 1/1/2/-1;
+  min-height: 0;
+}
+.app.desk-view article {
+  overscroll-behavior: contain;
+  scrollbar-color: #bcaaf577 transparent;
+}
+.app.desk-view .content {
+  padding: 0;
+  max-width: none;
+  min-height: 100%;
+  container-type: normal;
+}
+.app.desk-view .stage {
+  isolation: isolate;
+  position: relative;
+  grid-template-areas: "head head" "clock board";
+  grid-template-rows: auto minmax(min-content, 1fr);
+  grid-template-columns: minmax(0, 1fr) clamp(335px, 29vw, 432px);
+  min-height: var(--desk-height);
+  gap: clamp(14px, 2dvh, 26px) 18px;
+  padding: clamp(18px, 3dvh, 36px) var(--desk-pad) clamp(22px, 4.7dvh, 56px);
+  color: #fbfaff;
+}
+.dt-workspace {
+  display: contents;
+}
+.app.desk-view .stage:has(.dt-workspace[data-open="false"]) {
+  grid-template-columns: minmax(0, 1fr) 0;
+  column-gap: 0;
+}
+.dt-workspace[data-open="false"] .dt-board,
+.dt-tabs {
+  display: none;
+}
+.app.desk-view.with-video .stage {
+  grid-template-areas: "head head" "clock board" "video board";
+  grid-template-rows: auto minmax(min-content, 1fr) auto;
+  row-gap: 14px;
+  padding-block: clamp(14px, 2.4dvh, 30px);
+}
+@media (min-width: 761px) {
+  .app.desk-view.with-video .stage {
+    height: max(var(--desk-height), 603px);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+}
+.app.desk-view .stage > :is(.video, .pip-return) {
+  grid-area: video;
+  place-self: start center;
+  width: min(100%, clamp(356px, 48dvh, 480px));
+  box-shadow: 0 12px 48px #0705267a;
+}
+.app.desk-view .player {
+  grid-column: 1/-1;
+  grid-row: 2;
+  z-index: 2;
+}
+
+.dt-bg {
+  position: fixed;
+  inset: 0 0 var(--bar);
+  background: #1b2244;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+.dt-bg .city {
+  --pet-layout: desk;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.dt-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      to bottom,
+      #0a081c96,
+      transparent 19%,
+      #0b082e18 42%,
+      #0e093b38 66%,
+      transparent 88%
+    ),
+    radial-gradient(ellipse 37% 51% at 37% 44%, #0c0c3e55, #0a083206);
+}
+.desk-view.with-video .dt-friend,
+.desk-view.with-video .pet-roof {
+  display: none;
+}
+@media (max-width: 760px) {
+  .dt-workspace[data-open="true"] .pet-roof {
+    display: none;
+  }
+}
+@media (max-height: 540px) {
+  .dt-bg .pet-roof {
+    display: none;
+  }
+}
+.dt-bg:not([data-scene="studio"])::after {
+  background: linear-gradient(
+    180deg,
+    #070920a6,
+    #08083245 43%,
+    #0b083558 64%,
+    #10093622
+  );
+}
+.dt-bg .pet-roof {
+  z-index: 1;
+}
+.dt-studio {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  translate: -50%;
+  width: max(100vw, calc(var(--desk-height) * 1.7778));
+  aspect-ratio: 1672/941;
+  background: url("/focus-studio.webp") center/cover;
+}
+@media (min-aspect-ratio: 39/20) {
+  .dt-bg .dt-friend {
+    display: none;
+  }
+  .dt-studio {
+    top: 40%;
+    translate: -50% -40%;
+    bottom: auto;
+  }
+}
+@media (max-height: 540px) and (min-width: 761px) {
+  .app.desk-view .stage {
+    padding-block: 10px;
+    row-gap: 10px;
+  }
+  .app.desk-view .dt-clock {
+    padding-bottom: 0;
+    align-self: start;
+  }
+  .app.desk-view .dt-controls {
+    margin-top: 8px;
+  }
+  .app.desk-view .dt-digits {
+    margin: 5px 0;
+  }
+  .app.desk-view .dt-digits button {
+    font-size: 62px;
+  }
+  .app.desk-view .dt-session,
+  .app.desk-view .dt-goal {
+    margin-top: 8px;
+  }
+}
+.dt-sky {
+  position: absolute;
+  inset: 3% 11% 54% 18%;
+}
+.dt-sky i {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: #e4eaff;
+  box-shadow: 0 0 5px 1px #f4c9fdbb;
+  opacity: 0.7;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .motion .dt-sky i {
+    animation: dt-star 5s ease-in-out infinite alternate;
+  }
+  .motion .dt-sky i:nth-child(3n) {
+    animation-duration: 3s;
+  }
+}
+@keyframes dt-star {
+  0%,
+  20% {
+    opacity: 0.12;
+  }
+  80%,
+  100% {
+    opacity: 0.98;
+  }
+}
+.dt-friend {
+  display: block;
+  position: absolute;
+  left: 31.8%;
+  bottom: 12.1%;
+  translate: -50%;
+  aspect-ratio: 1;
+  pointer-events: auto;
+  border-radius: 26%;
+  filter: drop-shadow(0 4px 0 #160f3255);
+}
+.dt-friend .pet-sprite {
+  width: 100%;
+  height: 100%;
+}
+.dt-friend:hover {
+  filter: brightness(1.12) drop-shadow(0 2px 8px #ffc59688);
+}
+
+.dt-header,
+.dt-left,
+.dt-tools,
+.dt-today,
+.dt-modes,
+.dt-controls,
+.dt-session,
+.dt-ended,
+.dt-rounds,
+.dt-confirm,
+.dt-goal,
+.dt-sheet-head,
+.dt-sheet-tools,
+.dt-add-task,
+.dt-task,
+.dt-rename,
+.dt-task-tools,
+.dt-saved,
+.dt-saved span {
+  display: flex;
+  align-items: center;
+}
+.dt-header {
+  grid-area: head;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+}
+.dt-left {
+  gap: 10px;
+}
+.dt-tools {
+  gap: 9px;
+}
+.dt-left img {
+  width: 29px;
+  height: 29px;
+  margin-left: 5px;
+}
+.app .dt-left h1 {
+  margin: 0;
+  font: 700 21px/1.2 var(--mono);
+  letter-spacing: -1px;
+}
+.dt-today {
+  gap: 9px;
+  border-left: 1px solid #fff4;
+  margin-left: 9px;
+  padding: 4px 0 4px 19px;
+  color: #dedff4;
+  font-size: 13px;
+  text-shadow: 0 1px 4px #110e28;
+}
+.dt-today svg {
+  color: var(--desk-tint);
+}
+.dt-today b {
+  font: 600 12.5px var(--mono);
+  color: #fff;
+}
+.dt-today i,
+.dt-session > i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #ddd8ffb8;
+}
+.dt-tool,
+.dt-modes,
+.dt-small,
+.dt-goal {
+  background: var(--desk-shade);
+  border: var(--desk-border);
+  backdrop-filter: var(--desk-blur);
+  box-shadow:
+    inset 0 1px #fff1,
+    0 4px 20px #05042522;
+}
+.dt-tool {
+  border-radius: 13px;
+  height: 40px;
+  min-width: 40px;
+  gap: 8px;
+  font: 550 13px var(--type);
+}
+.dt-tool:has(span) {
+  padding: 0 14px;
+}
+.dt-tool[data-active="true"] {
+  border-color: var(--desk-tint);
+  color: var(--desk-tint);
+}
+.dt-tool:hover,
+.dt-small:hover,
+.dt-no-goal:hover {
+  background: #383056df;
+  border-color: #ffffff61;
+}
+
+.dt-clock > * {
+  pointer-events: auto;
+}
+.dt-clock {
+  pointer-events: none;
+  grid-area: clock;
+  place-self: center;
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 0 clamp(52px, 13dvh, 145px);
+  --highlight: var(--desk-tint);
+}
+.dt-clock[data-phase="short"] {
+  --highlight: #8de6ce;
+}
+.dt-clock[data-phase="long"] {
+  --highlight: #9bd8ff;
+}
+.dt-modes {
+  border-radius: 28px;
+  padding: 4px;
+  gap: 2px;
+  background: #120f2d99;
+}
+.dt-modes button {
+  position: relative;
+  height: 36px;
+  padding: 0 16px;
+  gap: 7px;
+  border-radius: 22px;
+  font-size: 13px;
+  font-weight: 570;
+  color: #e4e2f4;
+  white-space: nowrap;
+}
+.dt-modes button:hover {
+  color: white;
+  background: #ffffff17;
+}
+.dt-modes button[aria-pressed="true"] {
+  color: #201a37;
+  background: #fbf9ff;
+  box-shadow: 0 2px 6px #130d304a;
+}
+.dt-digits {
+  margin: clamp(12px, 1.8dvh, 24px) 0;
+  display: flex;
+  min-width: 0;
+}
+.dt-digits button {
+  font: 650 clamp(84px, min(10.5vw, 17dvh), 164px)/1.07 var(--mono);
+  letter-spacing: -0.054em;
+  padding-right: 0.054em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 5px 25px #0b063a66;
+  color: white;
+  border-radius: 20px;
+}
+.dt-digits button:hover {
+  color: #f2eaff;
+}
+.dt-track {
+  background: #f4f1ff45;
+  height: 4px;
+  border-radius: 8px;
+  box-shadow: 0 0 6px #100b3060;
+  width: min(80%, clamp(275px, 26vw, 390px));
+}
+.dt-track i {
+  display: block;
+  height: 100%;
+  background: var(--highlight);
+  border-radius: inherit;
+  box-shadow: 0 0 10px #f1dbff88;
+}
+.dt-controls {
+  margin-top: clamp(20px, 3.4dvh, 36px);
+  gap: 12px;
+}
+.dt-small {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+}
+.dt-start {
+  height: 53px;
+  border-radius: 28px;
+  font: 700 16px var(--type);
+  min-width: 154px;
+  padding: 0 18px;
+  color: var(--on-paint);
+  background: var(--paint);
+  box-shadow:
+    inset 0 1px #ffffff6b,
+    0 4px 20px #13093063;
+}
+.dt-start:hover {
+  filter: brightness(1.1);
+}
+.dt-clock:not([data-phase="work"]) .dt-start {
+  background: var(--highlight);
+  color: #15213d;
+}
+.dt-session {
+  margin-top: clamp(14px, 2.3dvh, 26px);
+  gap: 10px;
+  justify-content: center;
+  text-shadow:
+    0 1px 4px #08041d,
+    0 1px 14px #0b0426;
+  font-size: 13px;
+  min-height: 27px;
+  font-weight: 540;
+  text-align: center;
+  padding: 4px 12px;
+  border-radius: 18px;
+  background: #0e0b295e;
+  backdrop-filter: blur(9px);
+}
+.dt-rounds {
+  gap: 5px;
+}
+.dt-rounds i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f3f1fc66;
+  box-shadow: 0 1px 4px #07052252;
+}
+.dt-rounds i[data-done="true"] {
+  background: var(--highlight);
+}
+.dt-rounds i[data-current="true"] {
+  background: #fff;
+  box-shadow: 0 0 0 3px #fffffe38;
+}
+.dt-confirm,
+.dt-ended {
+  gap: 8px;
+}
+.dt-confirm button,
+.dt-ended button {
+  min-width: 28px;
+  background: #181232ad;
+  border-radius: 18px;
+  min-height: 28px;
+}
+.dt-confirm button {
+  padding: 0 12px;
+}
+.dt-confirm button:last-child {
+  background: #f9f7ff;
+  color: #1b1529;
+}
+.dt-confirm button:hover,
+.dt-ended button:hover {
+  filter: brightness(1.25);
+}
+.dt-goal {
+  margin-top: clamp(14px, 2vh, 24px);
+  padding: 10px 17px;
+  font: 500 13px var(--type);
+  gap: 10px;
+  min-height: 41px;
+  background: #120f2cb8;
+  border-radius: 24px;
+  max-width: min(100%, 435px);
+  min-width: 0;
+}
+.dt-goal > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dt-no-goal svg {
+  color: var(--desk-tint);
+}
+.dt-goal > button {
+  position: relative;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid var(--highlight);
+  color: transparent;
+}
+.dt-goal > button::after,
+.dt-check::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.dt-goal > button:hover {
+  background: var(--highlight);
+  color: #100b26;
+}
+.desk-view.with-video .dt-clock {
+  padding-bottom: 0;
+}
+.desk-view.with-video .dt-digits {
+  margin: 10px 0;
+}
+.desk-view.with-video .dt-digits button {
+  font-size: clamp(68px, min(9.5vw, 12.5dvh), 126px);
+}
+.desk-view.with-video .dt-controls {
+  margin-top: 16px;
+}
+.desk-view.with-video .dt-session,
+.desk-view.with-video .dt-goal {
+  margin-top: 8px;
+}
+.desk-view.with-video .dt-start {
+  height: 46px;
+}
+.desk-view.with-video .dt-goal {
+  min-height: 34px;
+  padding-block: 7px;
+}
+
+.dt-board {
+  grid-area: board;
+  min-width: 0;
+  align-self: center;
+  display: grid;
+  grid-template-rows: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: 16px;
+  height: clamp(420px, calc(var(--desk-height) - 134px), 660px);
+}
+.dt-board[data-large="true"] {
+  grid-template-rows: minmax(0, 1fr);
+}
+.dt-board[data-large="true"] .dt-jobs {
+  display: none;
+}
+.dt-sheet {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding: 17px 19px;
+  background: linear-gradient(124deg, #1f1b38da, #100f23d1);
+  border: var(--desk-border);
+  border-radius: 22px;
+  box-shadow:
+    0 14px 38px #06042340,
+    inset 0 1px #ffffff0c;
+  backdrop-filter: var(--desk-blur);
+  scrollbar-color: #a9a4ba6e transparent;
+}
+.dt-sheet-head {
+  gap: 10px;
+  flex: none;
+  min-height: 30px;
+}
+.dt-sheet-head > svg {
+  color: var(--desk-tint);
+  stroke-width: 2;
+}
+.dt-sheet h2 {
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.55px;
+  white-space: nowrap;
+}
+.dt-badge {
+  padding: 4px 8px;
+  background: #d1bfff1a;
+  border-radius: 10px;
+  color: var(--desk-tint);
+  font: 600 11px/1.2 var(--mono);
+}
+.dt-sheet-tools {
+  margin-left: auto;
+  gap: 4px;
+}
+.dt-sheet-tools button,
+.dt-task-tools button,
+.dt-add-task button,
+.dt-rename button {
+  color: #c9c6de;
+  border-radius: 8px;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+}
+.dt-sheet-tools button:hover:not(:disabled),
+.dt-task-tools button:hover:not(:disabled),
+.dt-add-task button:hover:not(:disabled),
+.dt-rename button:hover:not(:disabled) {
+  background: #ffffff1c;
+  color: #fff;
+}
+.dt-sheet-tools .dt-clear {
+  width: auto;
+  gap: 5px;
+  font-size: 12px;
+  padding: 0 6px;
+}
+.dt-add-task,
+.dt-rename {
+  gap: 8px;
+  flex: none;
+  min-height: 42px;
+  padding: 4px 5px 4px 11px;
+  border: 1px solid #e9e4ff29;
+  background: #0a0a1d6b;
+  border-radius: 12px;
+}
+.dt-add-task > svg,
+.dt-rename button,
+.dt-add-task button:enabled {
+  color: var(--desk-tint);
+}
+.dt-add-task:focus-within,
+.dt-rename:focus-within {
+  border-color: var(--desk-tint);
+}
+.dt-sheet input,
+.dt-note textarea {
+  min-width: 0;
+  width: 100%;
+  font: 450 13.5px/1.6 var(--type);
+  caret-color: var(--desk-tint);
+}
+.dt-sheet input::placeholder,
+.dt-note textarea::placeholder {
+  color: #bfbbd1;
+  opacity: 0.86;
+}
+.dt-zero {
+  color: #c3bed7;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-size: 13px;
+}
+.dt-tasks {
+  list-style: none;
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  margin: -2px -7px 0;
+  padding: 0;
+  min-height: 0;
+}
+.dt-task {
+  min-height: 43px;
+  gap: 10px;
+  border-radius: 10px;
+  padding: 5px 5px 5px 8px;
+}
+.dt-task + .dt-task {
+  margin-top: 2px;
+}
+.dt-task:hover,
+.dt-task:focus-within {
+  background: #ffffff0b;
+}
+.dt-task[data-current="true"] {
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+.dt-check {
+  position: relative;
+  flex-shrink: 0;
+  border-radius: 5px;
+  width: 17px;
+  height: 17px;
+  border: 1.5px solid #d8d3ee8f;
+}
+.dt-check[aria-checked="true"] {
+  background: var(--desk-tint);
+  border-color: var(--desk-tint);
+  color: #120e27;
+}
+.dt-check[aria-checked="true"] svg {
+  stroke-width: 3;
+}
+.dt-check:hover,
+.dt-task[data-current="true"] .dt-check {
+  border-color: var(--desk-tint);
+}
+.dt-task-name,
+.dt-rename {
+  flex: 1;
+  min-width: 0;
+  gap: 6px;
+}
+.dt-rename {
+  min-height: 31px;
+  padding-block: 1px;
+}
+.dt-task-name {
+  min-height: 32px;
+  justify-content: start;
+  font: 500 13.5px/1.5 var(--type);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.dt-task-name svg {
+  color: var(--desk-tint);
+  opacity: 0;
+  transition: opacity 0.18s;
+}
+.dt-task-name:hover svg,
+.dt-task-name:focus-visible svg {
+  opacity: 1;
+}
+.dt-task[data-done="true"] .dt-task-name span {
+  color: #b3b1c5;
+  text-decoration: line-through;
+}
+.dt-task-tools button {
+  width: 26px;
+  height: 29px;
+  color: #bdb8d3;
+}
+.dt-task-tools button:disabled {
+  opacity: 0.25;
+}
+.dt-task-tools button[aria-pressed="true"] {
+  color: var(--desk-tint);
+}
+.dt-task-tools button:last-child:enabled:hover {
+  color: #ffadc9;
+}
+.dt-note textarea {
+  flex: 1;
+  min-height: 0;
+  padding: 0 2px;
+  color: white;
+  resize: none;
+  background: none;
+  border: 0;
+  outline: none;
+  scrollbar-width: thin;
+  line-height: 1.85;
+}
+.dt-note:focus-within {
+  border-color: color-mix(in srgb, var(--desk-tint) 70%, transparent);
+}
+.dt-note textarea:focus-visible {
+  outline: 1px solid transparent;
+}
+.dt-saved {
+  border-top: 1px solid #ffffff1c;
+  padding-top: 11px;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  color: #c6c3d9;
+}
+.dt-saved span {
+  gap: 6px;
+}
+.dt-saved svg {
+  color: #93e7cb;
+}
+.dt-saved small {
+  font: 500 11px var(--mono);
+}
+.dt-saved[data-error="true"] span,
+.dt-saved[data-error="true"] svg {
+  color: #ffcaac;
+}
+.dt-saved[data-error="true"] small {
+  display: none;
+}
+
+.dt-clock-settings,
+.dt-scenes {
+  width: min(94vw, 480px);
+  max-height: 93dvh;
+  background: linear-gradient(144deg, #221f36, #141320);
+  border: var(--desk-border);
+}
+.dt-scenes {
+  width: min(94vw, 586px);
+}
+.dt-scene-gallery {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.dt-scene-gallery button {
+  position: relative;
+  min-width: 0;
+  display: block;
+  overflow: hidden;
+  border: 2px solid #ffffff1c;
+  border-radius: 12px;
+}
+.dt-scene-gallery button[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+.dt-scene-gallery button:hover {
+  filter: brightness(1.12);
+}
+.dt-scene-gallery button:first-child {
+  grid-column: span 2;
+}
+.dt-scene-gallery :is(img, canvas) {
+  display: block;
+  width: 100%;
+  height: 130px;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+.dt-scene-gallery img {
+  image-rendering: auto;
+}
+.dt-scene-gallery span {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 3px;
+  font: 600 13px var(--type);
+  padding: 30px 12px 11px;
+  background: linear-gradient(transparent, #08071be0);
+}
+.dt-presets,
+.dt-minutes {
+  display: grid;
+  gap: 8px;
+}
+.dt-presets {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.dt-presets button {
+  height: 40px;
+  font: 550 13px var(--type);
+  border: 1px solid #ffffff26;
+  border-radius: 10px;
+}
+.dt-presets button[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.dt-presets button:hover {
+  background: #ffffff13;
+}
+.dt-minutes {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 20px 0 16px;
+}
+.dt-minutes label {
+  font-size: 13px;
+  font-weight: 550;
+}
+.dt-minutes span {
+  margin-top: 8px;
+  background: #0a091960;
+  border: 1px solid #ffffff26;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: #c1bed4;
+  font-size: 12px;
+  padding: 0 10px;
+}
+.dt-minutes span:focus-within {
+  border-color: var(--accent);
+}
+.dt-minutes input {
+  font: 600 16px var(--mono);
+  color: white;
+  min-width: 0;
+  width: 100%;
+  height: 41px;
+  outline: none;
+}
+.dt-toggle-option {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  cursor: pointer;
+  border-top: 1px solid #ffffff1e;
+  padding: 15px 0;
+}
+.dt-toggle-option > svg {
+  color: var(--accent);
+}
+.dt-toggle-option b {
+  font-weight: 600;
+  display: block;
+  font-size: 14px;
+}
+.dt-toggle-option small {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #b7b4ca;
+  margin-top: 4px;
+}
+.dt-toggle-option input {
+  appearance: none;
+  flex: none;
+  position: relative;
+  margin: 0 0 0 auto;
+  width: 39px;
+  height: 23px;
+  cursor: pointer;
+  background: #504d67;
+  border-radius: 15px;
+}
+.dt-toggle-option input::after {
+  content: "";
+  position: absolute;
+  width: 17px;
+  height: 17px;
+  background: white;
+  left: 3px;
+  top: 3px;
+  border-radius: 50%;
+}
+.dt-toggle-option input:checked {
+  background: var(--accent);
+}
+.dt-toggle-option input:checked::after {
+  left: 19px;
+  background: #1a1427;
+}
+.dt-toggle-option input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.dt-clock-settings p {
+  color: #ffccab;
+  margin: 2px 0 8px;
+}
+.dt-settings-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+.dt-settings-actions button:first-child {
+  font-size: 13px;
+  color: #d7d4ea;
+  min-height: 38px;
+  gap: 6px;
+}
+.dt-settings-actions .primary {
+  width: auto;
+  margin: 0;
+  min-width: 105px;
+}
+
+@media (max-width: 1120px) {
+  .dt-today > span,
+  .dt-today > svg {
+    display: none;
+  }
+  .dt-sheet {
+    padding-inline: 16px;
+  }
+  .dt-task-tools button {
+    width: 24px;
+  }
+  .dt-left {
+    gap: 8px;
+  }
+  .dt-today {
+    margin-left: 4px;
+    padding-left: 12px;
+  }
+  .dt-task-name svg {
+    display: none;
+  }
+  .dt-tools {
+    gap: 7px;
+  }
+}
+@media (max-width: 945px) {
+  .dt-today {
+    font-size: 12px;
+    gap: 7px;
+  }
+  .dt-today b {
+    font-size: 11px;
+  }
+  .dt-music span {
+    display: none;
+  }
+  .dt-tools .dt-music {
+    padding: 0;
+  }
+  .dt-modes button {
+    padding: 0 12px;
+  }
+  .dt-small {
+    width: 40px;
+    height: 40px;
+  }
+  .dt-session {
+    font-size: 12px;
+  }
+}
+@media (max-height: 805px) and (min-width: 761px) {
+  .dt-clock {
+    padding-bottom: min(15dvh, 110px);
+  }
+  .dt-sheet {
+    padding-block: 13px;
+    gap: 10px;
+  }
+  .dt-board {
+    height: clamp(400px, calc(var(--desk-height) - 120px), 660px);
+  }
+  .dt-goal {
+    margin-top: 12px;
+  }
+  .dt-session {
+    margin-top: 12px;
+  }
+  .dt-digits {
+    margin: 10px 0;
+  }
+  .dt-controls {
+    margin-top: 21px;
+  }
+  .desk-view.with-video .dt-clock {
+    padding-bottom: 0;
+  }
+  .desk-view.with-video .dt-modes button {
+    height: 30px;
+  }
+  .desk-view.with-video .dt-digits {
+    margin: 3px 0;
+  }
+  .desk-view.with-video .dt-digits button {
+    font-size: clamp(64px, 10dvh, 80px);
+  }
+  .desk-view.with-video .dt-controls {
+    margin-top: 10px;
+  }
+  .desk-view.with-video .dt-start {
+    height: 41px;
+  }
+  .desk-view.with-video .dt-small {
+    width: 39px;
+    height: 39px;
+  }
+  .desk-view.with-video .dt-session {
+    margin-top: 6px;
+  }
+  .desk-view.with-video .dt-goal {
+    margin-top: 6px;
+  }
+}
+@media (max-height: 680px) and (min-width: 761px) {
+  .dt-clock {
+    padding-bottom: 36px;
+  }
+  .dt-digits button {
+    font-size: clamp(72px, 14dvh, 95px);
+  }
+  .dt-start {
+    height: 44px;
+  }
+  .dt-friend {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .app.desk-view {
+    --desk-pad: clamp(12px, 3.6vw, 24px);
+  }
+  .app.desk-view .stage,
+  .app.desk-view.with-video .stage,
+  .app.desk-view .stage:has(.dt-workspace[data-open="false"]) {
+    grid-template-areas: "head" "clock" "video" "board";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(min-content, 1fr);
+    gap: 0;
+    padding-block: max(env(safe-area-inset-top), 14px) 18px;
+  }
+  .app.desk-view .stage:has(.dt-workspace[data-open="false"]) {
+    grid-template-rows: auto minmax(min-content, 1fr) auto auto;
+  }
+  .dt-workspace[data-open="false"] .dt-clock {
+    padding-bottom: clamp(40px, 10dvh, 100px);
+  }
+  .dt-header {
+    gap: 6px;
+  }
+  .dt-left,
+  .dt-tools {
+    gap: 6px;
+  }
+  .dt-left img {
+    margin-left: 3px;
+    width: 25px;
+    height: 25px;
+  }
+  .app .dt-left h1 {
+    font-size: 18px;
+  }
+  .dt-today {
+    margin-left: 8px;
+  }
+  .dt-tool {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    border-radius: 12px;
+  }
+  .dt-tools .dt-scene {
+    padding: 0;
+  }
+  .dt-scene span,
+  .dt-scene svg:last-child {
+    display: none;
+  }
+  .dt-clock {
+    padding: clamp(22px, 4.2vh, 45px) 0 clamp(23px, 4dvh, 35px);
+  }
+  .dt-modes {
+    padding: 4px;
+  }
+  .dt-modes button {
+    height: 33px;
+    font-size: 12px;
+    gap: 5px;
+  }
+  .dt-digits,
+  .desk-view.with-video .dt-digits {
+    margin: 10px 0;
+  }
+  .dt-digits button,
+  .desk-view.with-video .dt-digits button {
+    font-size: clamp(68px, 22vw, 107px);
+  }
+  .desk-view.with-video .dt-clock {
+    padding-top: 20px;
+  }
+  .dt-track {
+    width: min(75%, 300px);
+    height: 3px;
+  }
+  .dt-controls {
+    margin-top: 19px;
+    gap: 10px;
+  }
+  .dt-start {
+    min-width: 131px;
+    height: 46px;
+    font-size: 15px;
+  }
+  .dt-session {
+    gap: 8px;
+    font-size: 11.5px;
+    margin-top: 13px;
+  }
+  .dt-goal {
+    min-height: 38px;
+    margin-top: 10px;
+    font-size: 12.5px;
+    padding: 9px 14px;
+  }
+  .dt-board {
+    position: relative;
+    contain: size;
+    grid-template-rows: minmax(0, 1fr);
+    gap: 0;
+    min-height: 245px;
+    max-height: 400px;
+    align-self: stretch;
+    height: auto;
+    width: min(100%, 540px);
+    justify-self: center;
+  }
+  .dt-tabs {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    position: absolute;
+    z-index: 1;
+    left: 15px;
+    top: 15px;
+  }
+  .dt-tabs button {
+    font: 600 12.5px var(--type);
+    height: 34px;
+    color: #cecbdf;
+    padding: 0 10px;
+    gap: 6px;
+    border-radius: 10px;
+    white-space: nowrap;
+  }
+  .dt-tabs button[aria-pressed="true"] {
+    color: var(--desk-tint);
+    background: #d4bdff21;
+  }
+  .dt-tabs button span {
+    font: 500 10.5px var(--mono);
+  }
+  .dt-board[data-large="false"] .dt-note,
+  .dt-board .dt-zoom,
+  .dt-board .dt-sheet-head > :not(.dt-sheet-tools) {
+    display: none;
+  }
+  .dt-sheet-head {
+    min-height: 33px;
+  }
+
+  .dt-task-tools button {
+    width: 29px;
+    height: 34px;
+  }
+  .dt-task-name {
+    min-height: 34px;
+  }
+  .dt-task {
+    gap: 9px;
+    padding-right: 1px;
+  }
+  .dt-task-name svg {
+    display: none;
+  }
+  .dt-sheet {
+    padding: 15px 17px;
+    gap: 11px;
+    border-radius: 18px;
+  }
+  .dt-sheet-tools {
+    gap: 6px;
+  }
+  .dt-sheet-tools button,
+  .dt-add-task button {
+    width: 32px;
+    height: 32px;
+  }
+  .dt-sheet-head {
+    gap: 8px;
+  }
+  .dt-sheet input,
+  .dt-note textarea {
+    font-size: 16px;
+  }
+  .dt-sheet input::placeholder,
+  .dt-note textarea::placeholder {
+    font-size: 13.5px;
+  }
+  .dt-note textarea {
+    line-height: 1.65;
+  }
+  .app.desk-view .stage > :is(.video, .pip-return) {
+    margin-block: 16px;
+  }
+  .dt-bg .dt-studio {
+    left: 44%;
+  }
+  .dt-friend {
+    display: none;
+  }
+  .dt-clock-settings > section,
+  .dt-scenes > section {
+    padding: 16px;
+  }
+}
+@media (max-width: 520px) {
+  .dt-today {
+    margin: 0;
+    padding: 0 0 0 9px;
+    gap: 0;
+  }
+  .dt-today i,
+  .dt-today b:last-child {
+    display: none;
+  }
+  .dt-today b {
+    font-size: 10px;
+  }
+  .dt-scene-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .dt-scene-gallery :is(img, canvas) {
+    height: 103px;
+  }
+  .dt-minutes input::-webkit-inner-spin-button {
+    appearance: none;
+  }
+  .dt-minutes span {
+    padding-inline: 6px;
+  }
+  .dt-minutes label,
+  .dt-presets button,
+  .dt-toggle-option small {
+    font-size: 12px;
+  }
+  .dt-presets,
+  .dt-minutes {
+    gap: 5px;
+  }
+  .dt-toggle-option {
+    gap: 8px;
+  }
+  .dt-toggle-option > svg {
+    display: none;
+  }
+  .dt-controls .dt-small {
+    width: 42px;
+    height: 42px;
+  }
+}
+@media (max-width: 760px) and (max-height: 730px) {
+  .desk-view.with-video .dt-clock {
+    padding: 14px 0 0;
+  }
+  .desk-view.with-video .dt-digits button {
+    font-size: 58px;
+  }
+  .desk-view.with-video .dt-controls {
+    margin-top: 9px;
+  }
+  .desk-view.with-video .dt-session,
+  .desk-view.with-video .dt-goal {
+    margin-top: 5px;
+  }
+  .desk-view.with-video .dt-digits {
+    margin: 5px 0;
+  }
+  .app.desk-view.with-video .stage > :is(.video, .pip-return) {
+    margin-top: 10px;
+  }
+  .desk-view.with-video .dt-start {
+    height: 41px;
+  }
+  .desk-view.with-video .dt-modes button {
+    height: 30px;
+  }
+}
+@media (max-height: 650px) and (max-width: 760px) {
+  .app.desk-view.with-video .stage {
+    padding-top: max(9px, env(safe-area-inset-top));
+  }
+  .desk-view.with-video .dt-clock {
+    padding-top: 9px;
+  }
+  .desk-view.with-video .dt-digits button {
+    font-size: 54px;
+  }
+  .desk-view.with-video .dt-controls button {
+    height: 38px;
+  }
+  .desk-view.with-video .dt-controls .dt-small {
+    width: 38px;
+  }
+  .app.desk-view.with-video .stage > :is(.video, .pip-return) {
+    margin-top: 6px;
+  }
+}
+@media (max-width: 375px) {
+  .dt-left img,
+  .dt-today {
+    display: none;
+  }
+  .dt-tabs {
+    top: 13px;
+    left: 12px;
+    gap: 2px;
+  }
+  .dt-tabs button {
+    font-size: 11.5px;
+    gap: 4px;
+    padding-inline: 6px;
+  }
+  .dt-sheet-tools .dt-clear {
+    font-size: 11.5px;
+    padding: 0 4px;
+  }
+  .dt-left {
+    gap: 8px;
+  }
+  .dt-tools {
+    gap: 5px;
+  }
+  .dt-modes button {
+    padding: 0 8px;
+    font-size: 11.5px;
+  }
+  .dt-modes button svg {
+    width: 14px;
+    height: 14px;
+  }
+  .dt-controls {
+    gap: 7px;
+  }
+  .dt-start {
+    min-width: 120px;
+  }
+  .dt-session {
+    font-size: 11px;
+    gap: 6px;
+  }
+  .dt-rounds {
+    gap: 4px;
+  }
+  .dt-rounds i {
+    width: 6px;
+    height: 6px;
+  }
+  .dt-task-tools button {
+    width: 25px;
+  }
+  .dt-sheet {
+    padding: 13px;
+  }
+  .dt-sheet h2 {
+    font-size: 14px;
+  }
+  .dt-sheet-head {
+    gap: 6px;
+  }
+  .dt-sheet-tools {
+    gap: 3px;
+  }
+  .dt-clear svg {
+    display: none;
+  }
+  .dt-minutes span {
+    font-size: 11px;
+  }
+  .dt-settings-actions .primary {
+    padding: 0 11px;
+  }
+}
