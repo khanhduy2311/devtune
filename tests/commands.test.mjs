@@ -19,6 +19,14 @@ test("Command parsing keeps Vietnamese, handles keyboard prefixes and prevents a
   });
   assert.equal(readCommand("test").known, false);
   assert.equal(readCommand("playground").known, false);
+  for (const name of ["analytics", "smart", "universe"]) {
+    assert.deepEqual(readCommand("> " + name), {
+      known: true,
+      name,
+      arg: "",
+      explicit: true,
+    });
+  }
   assert.equal(findTrack(songs, "an than").id, "a");
   assert.equal(findTrack(songs, "'vu cat tuong'").id, "b");
   assert.equal(findTrack(songs, ""), undefined);

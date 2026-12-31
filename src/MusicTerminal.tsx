@@ -309,6 +309,9 @@ export function MusicTerminal({
       }
 
       case "studio":
+      case "analytics":
+      case "smart":
+      case "universe":
       case "backup":
       case "youtube":
       case "pet":

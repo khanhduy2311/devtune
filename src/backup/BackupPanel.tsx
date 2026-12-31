@@ -269,9 +269,10 @@ export function BackupPanel({
         {!reading ? (
           <>
             <p>
-              Gồm tên bài, thời lượng, lượt lặp, thứ tự, giao diện và Pixel Pet.
-              Video, tệp nhạc, lịch sử nghe và thông tin đăng nhập đều được loại
-              khỏi bản sao.
+              Gồm tên bài, thời lượng, lượt lặp, thứ tự, nhãn, bộ lọc Smart
+              Playlist, giao diện, Pixel Pet và phòng trong Pet Universe. Video,
+              tệp nhạc, lịch sử, thống kê nghe và thông tin đăng nhập đều được
+              loại khỏi bản sao.
             </p>
             <p>
               Với playlist đang xem trên YouTube, hãy chọn{" "}
@@ -304,7 +305,7 @@ export function BackupPanel({
                 "Thay đổi sẽ được đồng bộ với các thiết bị đã kết nối."}
             </p>
             <label className="option">
-              Dùng tên, giao diện và Pixel Pet trong tệp
+              Dùng tên, giao diện, Pixel Pet và Pet Universe trong tệp
               <input
                 type="checkbox"
                 checked={appearance}

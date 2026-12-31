@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -10,6 +12,10 @@ import {
   Library,
   Heart,
   History,
+  ChartNoAxesColumn,
+  ListFilter,
+  Tags,
+  Orbit,
   Plus,
   Keyboard,
   Settings2,
@@ -88,6 +94,14 @@ import {
 import { playlistId } from "./account/youtubeData";
 import { Player, Queue } from "./Player";
 import { PixelPet } from "./PixelPet";
+import { species } from "./pet";
+import { Analytics } from "./Analytics";
+import {
+  SmartPlaylist,
+  SmartBanner,
+  TrackLabels,
+  makeStatic,
+} from "./SmartPlaylist";
 import { BackupPanel } from "./backup/BackupPanel";
 import { FloatingPlayer } from "./FloatingPlayer";
 import { WaveOptions } from "./Waveform";
@@ -132,6 +146,10 @@ const shortcuts = [
   ["Toàn màn hình", "F"],
   ["Đóng cửa sổ", "Esc"],
 ];
+const PetUniverse = lazy(() =>
+  import("./PetUniverse").then((m) => ({ default: m.PetUniverse })),
+);
+
 function App() {
   const catalog = useCatalog((c) => c.data);
   useEffect(() => {
@@ -203,7 +221,8 @@ function App() {
     window.addEventListener("online", fillMissingTimes);
     return () => window.removeEventListener("online", fillMissingTimes);
   }, []);
-  const isPlaying = playing && source === view && ids.includes(current);
+  const isPlaying =
+    playing && source === view && (!!list?.smart || ids.includes(current));
   useEffect(() => {
     const url = new URL(location.href);
     const slug = Object.entries(l.installedPlaylists ?? {}).find(
@@ -315,7 +334,7 @@ function App() {
         ? tracks[current].title + " · DevTune"
         : "DevTune — " + title;
   }, [playing, current, tracks, title]);
-  const canMove = view !== "history" && !list?.youtube;
+  const canMove = view !== "history" && !list?.youtube && !list?.smart;
   const [moved, announce] = useState("");
   function move(index: number, delta: -1 | 1, button: HTMLButtonElement) {
     const changes = reorder(l, ids, index, delta);
@@ -431,6 +450,36 @@ function App() {
             <ListMusic />
             Hàng đợi
           </button>
+          <div
+            className="feature-nav"
+            role="group"
+            aria-label="Công cụ cá nhân"
+          >
+            <button
+              onClick={() => open("analytics")}
+              className="analytics-nav"
+              aria-label="Music Analytics"
+            >
+              <ChartNoAxesColumn />
+              <span>Music Analytics</span>
+            </button>
+            <button
+              onClick={() => open("smart")}
+              className="smart-nav"
+              aria-label="Smart Playlist"
+            >
+              <ListFilter />
+              <span>Smart Playlist</span>
+            </button>
+            <button
+              onClick={() => open("universe")}
+              className="universe-nav"
+              aria-label="Pet Universe"
+            >
+              <Orbit />
+              <span>Pet Universe</span>
+            </button>
+          </div>
           <button className="yt-nav" onClick={() => open("youtube")}>
             <Youtube /> YouTube {account ? <i /> : <small>Đăng nhập</small>}
           </button>
@@ -455,7 +504,14 @@ function App() {
                 className={view === p.id ? "selected" : ""}
                 onClick={() => navigate(p.id)}
               >
-                <Cover n={p.cover} />
+                {p.smart ? (
+                  <span className="sm-list-icon" title="Smart Playlist">
+                    <Cover n={p.cover} />
+                    <ListFilter />
+                  </span>
+                ) : (
+                  <Cover n={p.cover} />
+                )}
                 <span>{p.name}</span>
                 {source === p.id && current && <Equalizer />}
               </button>
@@ -573,7 +629,13 @@ function App() {
                 {room && <RoomInfo />}
                 <div className="eyebrow">
                   <Terminal size={17} strokeWidth={2.5} />
-                  {list?.youtube ? "YouTube" : list ? "Playlist" : "Bộ sưu tập"}
+                  {list?.smart
+                    ? "Smart Playlist"
+                    : list?.youtube
+                      ? "YouTube"
+                      : list
+                        ? "Playlist"
+                        : "Bộ sưu tập"}
                 </div>
                 <h1 title={title} className={title.length > 16 ? "long" : ""}>
                   {title}
@@ -618,7 +680,11 @@ function App() {
                 <div className="hero-actions">
                   <button
                     className="primary"
-                    disabled={!ids.length}
+                    disabled={
+                      !ids.length &&
+                      !isPlaying &&
+                      !(focusing && source === view)
+                    }
                     onClick={() =>
                       isPlaying || (focusing && source === view)
                         ? toggle()
@@ -687,7 +753,13 @@ function App() {
                 </button>
               </div>
             )}
-            {((list && !list.youtube) || view === "library") && (
+            {list?.smart && (
+              <SmartBanner
+                rule={list.smart}
+                open={() => open("smart", list.id)}
+              />
+            )}
+            {((list && !list.youtube && !list.smart) || view === "library") && (
               <form
                 className="add"
                 onSubmit={(e) => {
@@ -930,7 +1002,9 @@ function App() {
                       ? "Chưa có lịch sử nghe"
                       : view === "likes"
                         ? "Thả tim để lưu bài hát tại đây"
-                        : "Danh sách còn trống"}
+                        : list?.smart
+                          ? "Chưa có bài khớp bộ lọc"
+                          : "Danh sách còn trống"}
                   </strong>
                   {view === "library" && (
                     <div className="library-welcome">
@@ -947,7 +1021,15 @@ function App() {
                       </button>
                     </div>
                   )}
-                  {list && !list.youtube && (
+                  {list?.smart && (
+                    <button
+                      className="primary"
+                      onClick={() => open("smart", list.id)}
+                    >
+                      Sửa bộ lọc
+                    </button>
+                  )}
+                  {list && !list.youtube && !list.smart && (
                     <button className="primary" onClick={() => open("pick")}>
                       Thêm từ thư viện
                     </button>
@@ -965,7 +1047,43 @@ function App() {
       {modal === "save-copy" && list?.youtube && (
         <SaveCopy close={close} navigate={navigate} list={list} />
       )}
-      {modal === "pet" && <PixelPet close={close} />}
+      {modal === "universe" && (
+        <Suspense
+          fallback={
+            <Modal title="Pet Universe" close={close}>
+              <p>Đang mở phòng…</p>
+            </Modal>
+          }
+        >
+          <PetUniverse
+            close={close}
+            initial={species.find((s) => s.id === target)?.id}
+            wardrobe={(id) => open("wardrobe", id)}
+          />
+        </Suspense>
+      )}
+      {(modal === "pet" || modal === "wardrobe") && (
+        <PixelPet
+          fitting={
+            modal === "wardrobe"
+              ? species.find((s) => s.id === target)?.id
+              : undefined
+          }
+          close={modal === "wardrobe" ? () => open("universe", target) : close}
+          universe={() => open("universe", target)}
+        />
+      )}
+      {modal === "analytics" && <Analytics close={close} navigate={navigate} />}
+      {modal === "smart" && (
+        <SmartPlaylist
+          close={close}
+          navigate={navigate}
+          list={target && list?.smart && list.id === target ? list : undefined}
+        />
+      )}
+      {modal === "labels" && selected && !selected.session && (
+        <TrackLabels close={close} track={selected} />
+      )}
       {modal === "backup" && (
         <BackupPanel close={close} restore={target === "restore"} />
       )}
@@ -1109,7 +1227,25 @@ function App() {
                 Lưu bản sao để sửa
               </button>
             )}
-            {list && !list.youtube && (
+            {list?.smart && (
+              <>
+                <button
+                  className="action"
+                  onClick={() => open("smart", list.id)}
+                >
+                  <ListFilter />
+                  Sửa bộ lọc
+                </button>
+                <button
+                  className="action"
+                  onClick={() => makeStatic(list, ids, navigate)}
+                >
+                  <Copy />
+                  Lưu thành playlist thường
+                </button>
+              </>
+            )}
+            {list && !list.youtube && !list.smart && (
               <>
                 <button className="action" onClick={() => open("edit")}>
                   <Pencil />
@@ -1159,6 +1295,7 @@ function App() {
         )}
       {modal === "pick" &&
         list &&
+        !list.smart &&
         modalBox(
           "Thêm từ thư viện",
           <>
@@ -1204,6 +1341,12 @@ function App() {
               <Pencil />
               Đổi tên bài hát
             </button>
+            {!selected.session && (
+              <button className="action" onClick={() => open("labels", target)}>
+                <Tags />
+                Nhãn bài hát
+              </button>
+            )}
             <button
               className="action"
               onClick={() => {
@@ -1244,7 +1387,7 @@ function App() {
                 </button>
               </>
             )}
-            {view !== "likes" && !list?.youtube && (
+            {view !== "likes" && !list?.youtube && !list?.smart && (
               <button
                 className="action danger"
                 onClick={() =>
@@ -1279,7 +1422,7 @@ function App() {
           "Thêm vào playlist",
           <>
             {lists
-              .filter((p) => !p.youtube)
+              .filter((p) => !p.youtube && !p.smart)
               .map((p) => (
                 <button
                   key={p.id}

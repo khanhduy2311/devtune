@@ -190,8 +190,9 @@ export function SyncPanel({
           </div>
           <p>
             Đăng nhập cùng tài khoản Google trên thiết bị khác để dùng lại
-            playlist DevTune, bài yêu thích, lượt lặp và giao diện. Tệp nhạc,
-            lịch sử và Pixel Pet được lưu riêng trên từng máy.
+            playlist DevTune, bộ lọc, nhãn bài hát, bài yêu thích, lượt lặp và
+            giao diện. Tệp nhạc, lịch sử, thống kê và phòng pet được lưu riêng
+            trên từng máy.
           </p>
           <p>
             Thư viện được nén và mã hóa dưới dạng SQLite. Khi liên kết YouTube,
@@ -329,8 +330,9 @@ export function SyncPanel({
         ) : (
           <>
             <p>
-              Đồng bộ playlist, link YouTube, mục yêu thích, lượt lặp và giao
-              diện. File nhạc, âm lượng và lịch sử nghe ở lại trên máy này.
+              Đồng bộ playlist, bộ lọc, nhãn bài hát, link YouTube, mục yêu
+              thích, lượt lặp và giao diện. Tệp nhạc, âm lượng, lịch sử, thống
+              kê và phòng pet ở lại trên máy này.
             </p>
             {!invitation && (
               <>

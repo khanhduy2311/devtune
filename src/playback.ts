@@ -18,6 +18,7 @@ import {
 } from "./videoQueue";
 import { attachMeter } from "./meter";
 import { readFile } from "./files";
+import { flushStats, interruptStats, sampleProgress } from "./listenStore";
 import {
   replanFocus,
   planFocus,
@@ -32,6 +33,38 @@ let timeout: number;
 let lastVolume = 70;
 let ytReady = false;
 const unavailable = new Set<string>();
+// Follow actual media progress, independently of the requested loop count.
+// Buffering and pause/resume keep the same play; a fresh slot starts another.
+const active = (p: ReturnType<typeof state>) =>
+  p.playing && !p.loading && !p.waiting && !p.error;
+usePlayer.subscribe((p, old) => {
+  const changed =
+    p.current !== old.current || p.token !== old.token || p.round !== old.round;
+  if (changed) interruptStats();
+  if (
+    !changed &&
+    active(p) === active(old) &&
+    (!active(p) || p.time === old.time)
+  )
+    return;
+  const t = lib().tracks[p.current];
+  if (!t) return;
+  const local = !t.video && audio.getAttribute("src");
+  sampleProgress(
+    {
+      id: p.current,
+      token: p.token,
+      round: p.round,
+      playing: active(p),
+      now: performance.now(),
+      pos: local ? audio.currentTime : p.time,
+      duration: t.duration,
+      rate: local ? audio.playbackRate : ytReady ? yt?.getPlaybackRate?.() : 1,
+    },
+    !!t.session,
+  );
+  if (!active(p)) flushStats();
+});
 function fail(message: string, skip = false) {
   const { token, current, focus, error } = state();
   // Some embeds report one failure more than once. The next notification
@@ -320,6 +353,10 @@ export function mountVideo(container: HTMLElement) {
               pendingPlay = false;
               patch({ playing: false, loading: false });
             } else if (e.data === ENDED && hasPlayed) {
+              // A one-video native loop starts the same slot again. There is
+              // no playlist index change to delimit the next listen.
+              if (playlist?.loop && playlist.slots.length === 1)
+                interruptStats();
               // Only the final slot can hand off to a file or finish a session.
               if (
                 playlist &&
@@ -615,6 +652,7 @@ function ended() {
     action === "again" ||
     (action === "next" && queue.length === 1 && inQueue)
   ) {
+    interruptStats();
     patch({ round: action === "again" ? round + 1 : 1, time: 0 });
     if (t.video) {
       pendingPlay = true;

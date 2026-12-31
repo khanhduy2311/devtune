@@ -88,6 +88,20 @@
   padding: 4px 7px;
   margin-right: auto;
 }
+.open-universe {
+  color: var(--accent);
+  font-size: 12px;
+  gap: 6px;
+  background: var(--tint);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-weight: 550;
+}
+@media (max-width: 390px) {
+  .open-universe span {
+    display: none;
+  }
+}
 .pet-layout {
   display: grid;
   grid-template-columns: minmax(0, 0.77fr) minmax(0, 1fr);

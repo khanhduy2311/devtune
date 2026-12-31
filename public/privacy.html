@@ -45,14 +45,23 @@
         </li>
         <li>
           Thư viện khách và mỗi tài khoản dùng vùng lưu riêng trong trình duyệt.
-          Lịch sử nghe, lệnh gần đây, âm lượng, Pixel Pet và tệp nhạc từ máy chỉ
+          Lịch sử nghe, lệnh gần đây, âm lượng, Pixel Pet, Pet Universe và tệp nhạc từ máy chỉ
           được lưu cục bộ bằng localStorage và IndexedDB. Chúng có thể còn trên
           thiết bị sau khi bạn đăng xuất.
         </li>
         <li>
+          Music Analytics ghi thời gian và lượt nghe theo ngày trong trình duyệt
+          cho 365 ngày gần nhất. Với bài trong thư viện, các số liệu này gắn với
+          mã bài. Với video YouTube mở xem mà chưa lưu, DevTune chỉ cộng vào tổng theo ngày.
+          Bạn có thể mở Quản lý thống kê để tạm ngừng ghi, tải tổng theo ngày
+          dưới dạng CSV hoặc xóa thống kê trên thiết bị. Thao tác này độc lập
+          với danh sách Gần đây.
+        </li>
+        <li>
           Khi bạn chủ động lưu bản sao, thả tim hoặc thêm bài vào playlist,
           DevTune lưu liên kết và thông tin bài tương ứng. Với tài khoản Google,
-          DevTune tự đồng bộ playlist riêng, bài yêu thích, tên hiển thị, lượt
+          DevTune tự đồng bộ playlist riêng, quy tắc Smart Playlist, nhãn bài
+          hát, bài yêu thích, tên hiển thị, lượt
           lặp và giao diện bằng SQLite nén, mã hóa rồi gửi vào kho Vercel Blob
           riêng tư. Khóa đồng bộ tài khoản được tạo từ mã định danh và khóa bí
           mật trên máy chủ. Không tải video hoặc tệp âm thanh lên kho đồng bộ.
@@ -60,7 +69,8 @@
         </li>
         <li>
           Bản sao SQLite tải xuống chứa thông tin bài, playlist đã lưu, mục yêu
-          thích, tên hiển thị, cài đặt giao diện và Pixel Pet. Bạn có thể đặt
+          thích, nhãn, bộ lọc, tên hiển thị, cài đặt giao diện, Pixel Pet và
+          Pet Universe. Lịch sử và thống kê nghe không nằm trong tệp này. Bạn có thể đặt
           mật khẩu riêng cho bản sao. Nếu bỏ qua, ai có tệp đều đọc được dữ liệu
           này. Việc tạo và mở tệp diễn ra trong trình duyệt. Khi gộp vào thư
           viện đang đồng bộ, các mục được lưu cũng sẽ đồng bộ. Nếu xóa dữ liệu

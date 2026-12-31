@@ -80,6 +80,20 @@ export function writeDatabase(
       d.likes.map((id, i) => [i + 1, id]),
     );
     insert(db, "settings", [["preferences", JSON.stringify(d.preferences)]]);
+    const rules = d.lists.filter((p) => p.smart).map((p) => [p.id, p.smart]);
+    const labels = d.tracks
+      .filter((t) => t.genre || t.mood)
+      .map((t) => [t.id, { genre: t.genre, mood: t.mood }]);
+    if (rules.length || labels.length)
+      insert(db, "settings", [
+        [
+          "filters",
+          JSON.stringify({
+            rules: Object.fromEntries(rules),
+            labels: Object.fromEntries(labels),
+          }),
+        ],
+      ]);
     if (input.pet)
       insert(db, "settings", [["pet", JSON.stringify(readPet(input.pet))]]);
     db.run("COMMIT");
@@ -177,18 +191,42 @@ export function readDatabase(SQL: SqlJsStatic, file: Uint8Array): Backup {
       (r) => r[0],
     );
     const settings = new Map(
-      read("SELECT name,value FROM settings LIMIT 3").map(([k, v]) => [
+      read("SELECT name,value FROM settings LIMIT 4").map(([k, v]) => [
         k,
         String(v),
       ]),
     );
     if (
       !settings.has("preferences") ||
-      settings.size > (settings.has("pet") ? 2 : 1)
+      [...settings.keys()].some(
+        (k) => k !== "preferences" && k !== "pet" && k !== "filters",
+      )
     )
       throw bad();
     const preferences = JSON.parse(settings.get("preferences") ?? "null");
     const pet = readPet(JSON.parse(settings.get("pet") ?? "null"));
+    if (settings.has("filters")) {
+      const { rules, labels } = JSON.parse(settings.get("filters")!);
+      if (
+        !rules ||
+        !labels ||
+        typeof rules !== "object" ||
+        typeof labels !== "object" ||
+        Array.isArray(rules) ||
+        Array.isArray(labels)
+      )
+        throw bad();
+      for (const list of lists) {
+        if (typeof list.id === "string" && Object.hasOwn(rules, list.id))
+          Object.assign(list, { smart: rules[list.id] });
+      }
+      for (const track of tracks) {
+        if (typeof track.id === "string" && Object.hasOwn(labels, track.id)) {
+          const { genre, mood } = labels[track.id];
+          Object.assign(track, { genre, mood });
+        }
+      }
+    }
     return {
       library: validate({ v: 1, tracks, lists, likes, preferences }),
       pet,
@@ -210,8 +248,16 @@ export function restoredLibrary(
   const ours = snapshot(l),
     incoming = validate(other);
   const tracks = new Map(ours.tracks.map((t) => [t.id, t]));
-  for (const track of incoming.tracks)
-    if (!tracks.has(track.id)) tracks.set(track.id, track);
+  for (const track of incoming.tracks) {
+    const current = tracks.get(track.id);
+    if (!current) tracks.set(track.id, track);
+    else if (track.mood || track.genre)
+      tracks.set(track.id, {
+        ...current,
+        mood: current.mood || track.mood,
+        genre: current.genre || track.genre,
+      });
+  }
   const lists = ours.lists.slice();
   for (const list of incoming.lists) {
     if (
@@ -219,6 +265,7 @@ export function restoredLibrary(
         (x) =>
           x.name === list.name &&
           x.cover === list.cover &&
+          equal(x.smart, list.smart) &&
           equal(x.ids, list.ids),
       )
     )

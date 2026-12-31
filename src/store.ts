@@ -1,5 +1,7 @@
 import { create } from "zustand";
 import { account, storageKey } from "./account/session";
+import { readRule, refreshLists, usesStats } from "./smart";
+import { useStats } from "./listenStore";
 import { persistentLibrary, retainSavedTracks } from "./account/library";
 import type { FocusSession } from "./focus";
 import { lookupVideo } from "./youtube";
@@ -53,8 +55,11 @@ const key = storageKey("devtune-v1");
 function restore(): Library {
   try {
     const l = JSON.parse(localStorage.getItem(key) || "null");
-    if (l?.lists && l.tracks)
+    if (Array.isArray(l?.lists) && l.tracks) {
+      for (const list of l.lists)
+        if (list.smart) list.smart = readRule(list.smart);
       return { ...starter, ...l, installedPlaylists: l.installedPlaylists };
+    }
   } catch {
     /* Start in memory when storage is disabled. */
   }
@@ -67,17 +72,30 @@ export const useLib = create<Library>(() => {
   const ready = linked ? { ...library, view: linked } : library;
   if (ready !== stored || stored === starter) {
     try {
-      localStorage.setItem(key, JSON.stringify(ready));
+      localStorage.setItem(key, JSON.stringify(persistentLibrary(ready)));
     } catch {
       // Storage can be disabled in a private window. Keep the album in memory.
     }
   }
-  return ready;
+  return refreshLists(ready, useStats.getState().data);
 });
 export const lib = useLib.getState;
 export function edit(change: Partial<Library>) {
-  useLib.setState(retainSavedTracks(lib(), change));
+  const old = lib();
+  const updates = retainSavedTracks(old, change);
+  if (updates.tracks || updates.lists || updates.likes || updates.history)
+    useLib.setState(
+      refreshLists({ ...old, ...updates }, useStats.getState().data),
+    );
+  else useLib.setState(updates);
 }
+useStats.subscribe((s, old) => {
+  if (s.data === old.data && s.today === old.today) return;
+  const l = lib();
+  if (!l.lists.some((p) => p.smart && usesStats(p.smart))) return;
+  const changed = refreshLists(l, s.data, s.today, true);
+  if (changed !== l) useLib.setState(changed);
+});
 const l = lib(),
   first = getIds(l, l.view).length ? l.view : "library";
 type Player = {
@@ -135,6 +153,18 @@ useLib.subscribe((data, old) => {
       data.lists !== old.lists ||
       data.likes !== old.likes)
   ) {
+    // A smart list may drop the song just started or reshuffle when a like
+    // changes. Keep this run stable and take fresh results on the next start.
+    if (
+      p.token &&
+      data.lists.some((list) => list.id === p.source && list.smart)
+    ) {
+      const queue = p.queue.filter(
+        (id) => data.tracks[id] && !data.tracks[id].session,
+      );
+      if (queue.length !== p.queue.length) patch({ queue });
+      return;
+    }
     const ids = getIds(data, p.source);
     if (getIds(old, p.source).join() === ids.join()) return;
     const queue = p.random

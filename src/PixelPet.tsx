@@ -10,6 +10,7 @@ import {
   SlidersHorizontal,
   Shirt,
   Undo2,
+  Orbit,
   X,
 } from "lucide-react";
 import { Modal } from "./ui";
@@ -33,8 +34,10 @@ import {
   readPet,
   type Pet,
   type Look,
+  type Species,
 } from "./pet";
 import { usePet, savePet } from "./petStore";
+import { lead } from "./universe";
 import "./pet.css";
 
 function useListening() {
@@ -317,7 +320,7 @@ function PetList({ pet, edit }: { pet: Pet; edit: Edit }) {
             aria-pressed={id === pet.species}
             aria-label={name}
             title={look.name + " · " + name}
-            onClick={() => edit({ ...pet, species: id })}
+            onClick={() => edit(lead(pet, id))}
           >
             <PetSprite kind={id} look={look} />
             <span>{name}</span>
@@ -439,8 +442,17 @@ function PetSettings({ pet, edit }: { pet: Pet; edit: Edit }) {
     </div>
   );
 }
-export function PixelPet({ close }: { close: () => void }) {
-  const pet = usePet();
+export function PixelPet({
+  close,
+  universe,
+  fitting,
+}: {
+  close: () => void;
+  universe: () => void;
+  fitting?: Species;
+}) {
+  const saved = usePet();
+  const pet = fitting ? { ...saved, species: fitting } : saved;
   const [tab, select] = useState(0);
   const [unsaved, warn] = useState(false);
   const [previous, remember] = useState<Pet>();
@@ -452,7 +464,7 @@ export function PixelPet({ close }: { close: () => void }) {
     warn(!savePet(next));
   }
   function update(change: Partial<Look>) {
-    edit(changeLook(usePet.getState(), change));
+    edit(changeLook(usePet.getState(), change, fitting));
   }
   function reset() {
     if (tab !== 2) update(defaultLook(pet.species));
@@ -460,14 +472,30 @@ export function PixelPet({ close }: { close: () => void }) {
       edit({
         ...readPet(null),
         species: pet.species,
+        universe: pet.universe,
         looks: pet.looks,
         seconds: pet.seconds,
       });
   }
   return (
     <Modal
-      title="Pixel Pet"
-      titleExtra={<span className="pet-free">Miễn phí</span>}
+      title={
+        fitting ? findSpecies(fitting).name + " · Trang phục" : "Pixel Pet"
+      }
+      titleExtra={
+        <>
+          <span className="pet-free">Miễn phí</span>
+          <button
+            className="open-universe"
+            title="Pet Universe"
+            aria-label="Pet Universe"
+            onClick={universe}
+          >
+            <Orbit size={16} />
+            <span>Pet Universe</span>
+          </button>
+        </>
+      }
       close={close}
       className="pet-dialog"
     >
@@ -477,28 +505,34 @@ export function PixelPet({ close }: { close: () => void }) {
           <Appearance key={pet.species} look={look} update={update} pet={pet} />
         </div>
         <div className="pet-right">
-          <div
-            className="pet-tabs"
-            role="group"
-            aria-label="Tùy chỉnh Pixel Pet"
-          >
-            {tabs.map(([label, Icon], i) => (
-              <button
-                key={label}
-                aria-pressed={tab === i}
-                onClick={() => select(i)}
-              >
-                <Icon size={16} />
-                {label}
-              </button>
-            ))}
-          </div>
-          {tab === 0 ? (
-            <PetList pet={pet} edit={edit} />
-          ) : tab === 1 ? (
+          {fitting ? (
             <Accessories look={look} update={update} />
           ) : (
-            <PetSettings pet={pet} edit={edit} />
+            <>
+              <div
+                className="pet-tabs"
+                role="group"
+                aria-label="Tùy chỉnh Pixel Pet"
+              >
+                {tabs.map(([label, Icon], i) => (
+                  <button
+                    key={label}
+                    aria-pressed={tab === i}
+                    onClick={() => select(i)}
+                  >
+                    <Icon size={16} />
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {tab === 0 ? (
+                <PetList pet={pet} edit={edit} />
+              ) : tab === 1 ? (
+                <Accessories look={look} update={update} />
+              ) : (
+                <PetSettings pet={pet} edit={edit} />
+              )}
+            </>
           )}
         </div>
       </div>

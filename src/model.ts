@@ -1,3 +1,5 @@
+import type { Rule } from "./smart.ts";
+
 export type Track = {
   id: string;
   title: string;
@@ -11,6 +13,8 @@ export type Track = {
   video?: string;
   timing?: "live" | "unavailable";
   custom?: boolean;
+  genre?: Rule["genre"];
+  mood?: Rule["mood"];
   /** Loaded from the authenticated catalog and discarded with this tab. */
   session?: boolean;
 };
@@ -20,6 +24,7 @@ export type List = {
   cover: number;
   ids: string[];
   youtube?: string;
+  smart?: Rule;
 };
 export const waveStyles = ["bars", "ribbon", "pixel"] as const;
 export type WaveStyle = (typeof waveStyles)[number];
@@ -94,7 +99,13 @@ export function reorder(
   delta: -1 | 1,
 ): Partial<Library> | null {
   const dest = index + delta;
-  if (l.view === "history" || !visible[index] || !visible[dest]) return null;
+  if (
+    l.view === "history" ||
+    l.lists.some((p) => p.id === l.view && p.smart) ||
+    !visible[index] ||
+    !visible[dest]
+  )
+    return null;
   const ids = [...visible];
   [ids[index], ids[dest]] = [ids[dest], ids[index]];
   if (l.view === "likes") return { likes: ids };

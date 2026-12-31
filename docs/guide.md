@@ -28,9 +28,9 @@ Trong bảng YouTube, bấm tên tài khoản để đăng xuất, đổi tài k
 
 1. Vào **Cài đặt → Sao lưu SQLite** hoặc dùng lệnh `backup`. Kiểm tra số bài, số playlist và mục yêu thích. Các playlist YouTube chỉ đang xem cần được lưu thành bản sao trước.
 2. Chọn **Tải tệp SQLite** để giữ tệp chuẩn SQLite 3. Nếu muốn bảo vệ thông tin riêng, bật **Đặt mật khẩu cho tệp**. Cất mật khẩu riêng với tệp `.sqlite.enc`. DevTune không thể cấp lại mật khẩu.
-3. Mở **Khôi phục**, chọn tệp DevTune tối đa 16 MB, nhập mật khẩu nếu có và kiểm tra số bài. Chọn **Gộp vào thư viện**. Các bài hiện có được giữ nguyên. Playlist đã đổi nội dung được giữ ở cả hai phiên bản. Bạn có thể chọn lấy cả tên, giao diện và Pixel Pet trong tệp.
+3. Mở **Khôi phục**, chọn tệp DevTune tối đa 16 MB, nhập mật khẩu nếu có và kiểm tra số bài. Chọn **Gộp vào thư viện**. Các bài hiện có được giữ nguyên. Playlist đã đổi nội dung được giữ ở cả hai phiên bản. Bạn có thể lấy cả tên, giao diện, Pixel Pet và Pet Universe trong tệp.
 
-Tệp lưu link và thông tin bài hát. Video, nội dung tệp nhạc cục bộ, lịch sử và thông tin đăng nhập không nằm trong bản sao. Giữ riêng tệp âm thanh gốc. Nếu video ngừng cho phép phát trên YouTube, bản sao chỉ giúp bạn tra lại thông tin bài. Nên giữ hai bản ở hai nơi và thử khôi phục định kỳ.
+Tệp lưu link, thông tin bài hát, nhãn và quy tắc Smart Playlist. Video, tệp nhạc trên máy, lịch sử, thống kê và thông tin đăng nhập không nằm trong bản sao. Giữ riêng tệp âm thanh gốc. Nếu video ngừng cho phép phát trên YouTube, bản sao chỉ giúp bạn tra lại thông tin bài. Nên giữ hai bản ở hai nơi và thử khôi phục định kỳ.
 
 ## Lượt phát và thứ tự
 
@@ -63,6 +63,28 @@ Focus chọn các bài trọn vẹn có tổng thời lượng gần nhất vớ
 
 Thời lượng dự kiến chỉ tính thời gian của các bài hát. Quảng cáo, thời gian tải và các lần tạm dừng có thể khiến phiên kết thúc muộn hơn.
 
+## Music Analytics
+
+Mở **Music Analytics** từ thanh bên hoặc gõ `analytics` trong Terminal. Chọn **7 ngày**, **30 ngày** hoặc **365 ngày** để đổi khoảng thời gian trên biểu đồ và bảng xếp hạng. Biểu đồ năm cộng thời gian theo tháng. Lịch bên dưới luôn hiển thị 365 ngày gần nhất. Chạm một ô để xem tổng thời gian và lượt nghe trong ngày đó. Trên bàn phím, dùng ↑ ↓ để đổi ngày, ← → để đổi tuần.
+
+DevTune đo thời gian khi bài đang phát và vị trí phát tiến lên. Tua qua một đoạn không cộng thời lượng của đoạn đó. Mỗi lần phát được tính một lượt khi nghe đủ 10 giây, hoặc đủ nửa bài nếu bài ngắn hơn 20 giây. Tạm dừng rồi nghe tiếp vẫn là cùng một lượt. Chuỗi ngày nghe liên tiếp được tính đến hôm nay hoặc hôm qua nếu hôm nay bạn chưa nghe.
+
+Chọn **Bài hát**, **Nghệ sĩ / Kênh** hoặc **Yêu thích** để xem thứ hạng theo thời gian nghe. Bấm vào bài để phát. Ở mục bài hát và yêu thích, chọn **Tạo Smart Playlist** để lưu tối đa 25 bài đứng đầu trong khoảng thời gian đang xem. Bạn có thể chỉnh lại giới hạn trước khi lưu.
+
+Thống kê bắt đầu từ khi dùng phiên bản này và lưu riêng cho mỗi tài khoản trên trình duyệt hiện tại. Video YouTube chỉ mở xem được cộng vào tổng theo ngày. Bảng xếp hạng chỉ hiện các bài còn trong thư viện. Mở **Quản lý thống kê** cạnh nút đóng để tạm ngừng ghi, tải CSV theo ngày hoặc xóa dữ liệu thống kê. Danh sách **Gần đây** vẫn hoạt động độc lập.
+
+## Smart Playlist
+
+1. Mở **Smart Playlist** từ thanh bên hoặc gõ `smart`. Chọn một mẫu để bắt đầu, chẳng hạn **Tập trung**, hoặc tự đặt các điều kiện.
+2. Kết hợp tên bài, nghệ sĩ, thể loại, tâm trạng, nguồn nhạc, lịch sử, thời lượng và trạng thái yêu thích. Mỗi bài cần thỏa mọi điều kiện đã chọn. Nhập `3:30` hoặc `3,5` cho 3 phút 30 giây. Khi có giới hạn thời lượng, DevTune bỏ qua buổi phát trực tiếp và bài chưa biết độ dài.
+3. Chọn thứ tự, số bài tối đa và ảnh bìa. Xem số bài và tổng thời lượng rồi chọn **Tạo playlist**. Có thể lưu một bộ lọc chưa khớp bài nào. Khi bạn thêm bài phù hợp, danh sách sẽ tự cập nhật.
+
+DevTune gợi ý thể loại và tâm trạng từ tên bài và tác giả. Mở **⋯ → Nhãn bài hát** trên một bài đã lưu để tự chọn nhãn. Đặt lại **Tự động** nếu muốn dùng gợi ý. Khi chỉ mở xem playlist YouTube, hãy lưu bài vào thư viện trước.
+
+Với danh sách đã lưu, chọn **Sửa bộ lọc** để chỉnh điều kiện. Muốn kéo dài danh sách bằng tay hoặc dùng mũi tên đổi thứ tự, chọn **Tùy chọn playlist → Lưu thành playlist thường**. Hàng đợi đang phát được giữ ổn định ngay cả khi bài vừa nghe rời khỏi danh sách. Bấm **Phát tất cả** ở lần nghe kế tiếp để lấy kết quả mới.
+
+Khi đồng bộ, các thiết bị nhận quy tắc và nhãn của bài đã lưu trong thư viện đồng bộ. Kết quả được tính lại dựa trên bài, tệp và lịch sử nghe có trên từng máy. Bộ lọc **Gần đây** dùng tối đa 100 bài vừa mở. Bộ lọc theo ngày và thứ tự nghe nhiều nhất dùng dữ liệu Music Analytics.
+
 ## Music Terminal
 
 Nhấn <kbd>Ctrl</kbd> + <kbd>K</kbd> hoặc <kbd>⌘</kbd> + <kbd>K</kbd>. Trên điện thoại, chạm vào dấu nhắc `>_` ở ô tìm kiếm. Dùng <kbd>↑</kbd> <kbd>↓</kbd> để chọn gợi ý, <kbd>Tab</kbd> để điền và <kbd>Enter</kbd> để chạy.
@@ -80,6 +102,7 @@ Nhấn <kbd>Ctrl</kbd> + <kbd>K</kbd> hoặc <kbd>⌘</kbd> + <kbd>K</kbd>. Trê
 | `theme cyberpunk`, `wallpaper rain`, `wave pixel` | Đổi màu chủ đạo, bật cảnh mưa đêm hoặc chuyển sang sóng pixel. |
 | `room`, `sync`, `help` | Mở phòng nghe, bảng đồng bộ hoặc danh sách lệnh. |
 | `studio`, `pet` | Mở Theme Studio hoặc tùy chỉnh Pixel Pet. |
+| `analytics`, `smart`, `universe` | Mở thống kê, trình tạo Smart Playlist hoặc phòng pet. |
 | `youtube`, `backup` | Mở thư viện YouTube hoặc bảng sao lưu SQLite. |
 
 Terminal lưu tối đa 12 lệnh gần đây trên máy. Bấm biểu tượng thùng rác trong Terminal để xóa lịch sử.
@@ -112,7 +135,15 @@ Bấm vào thú cưng trên thanh phát hoặc mái nhà. Nếu đã ẩn cả h
 
 Chạm vào hình xem trước để vuốt ve thú cưng. **Thử nhảy** và **Thử ngủ** chỉ thay đổi hình xem trước, nhạc đang nghe vẫn phát bình thường.
 
-DevTune tự lưu Pixel Pet theo từng tài khoản trong trình duyệt hiện tại. Chế độ khách có thiết lập riêng. Để chuyển thú cưng sang thiết bị khác, hãy [sao lưu SQLite](#sao-lưu-sqlite) rồi chọn **Dùng tên, giao diện và Pixel Pet trong tệp** khi khôi phục. Các bản sao cũ vẫn giữ tên, màu và phụ kiện của mèo.
+DevTune tự lưu Pixel Pet theo từng tài khoản trong trình duyệt hiện tại. Chế độ khách có thiết lập riêng. Để chuyển thú cưng sang thiết bị khác, hãy [sao lưu SQLite](#sao-lưu-sqlite) rồi chọn **Dùng tên, giao diện, Pixel Pet và Pet Universe trong tệp** khi khôi phục. Các bản sao cũ vẫn giữ tên, màu và phụ kiện của mèo.
+
+## Pet Universe
+
+Mở **Pet Universe** ở thanh bên, trong Pixel Pet hoặc bằng lệnh `universe`. Tất cả pet, phòng và đồ trang trí đều miễn phí. Chọn một trong 12 loài ở dãy dưới để mời vào hoặc cho nghỉ. Phòng chứa tối đa 4 bạn, gồm pet chính.
+
+- Chạm vào pet trong cảnh để vuốt ve và chọn bạn đó. Kéo sang vị trí của bạn khác hoặc dùng hai mũi tên để đổi chỗ. **Thay đồ** chỉ thay phụ kiện cho pet đang chọn. Dùng nút vương miện để chọn pet chính.
+- Thử **Chuyền bóng**, **Ăn nhẹ** hoặc **Cùng nhảy**. Khi nhạc phát, cả nhóm thức dậy. Mở **Toàn cảnh** để ẩn bảng chỉnh sửa và dùng các nút phát, tạm dừng, chuyển bài.
+- Đổi giữa **Gác mái**, **Vườn anh đào**, **Nhà bên biển** và **Arcade**. Chạm một kệ để đặt đồ hoặc chọn **Trang trí**. Mỗi phòng nhớ ba kệ riêng. **Mặc định** chỉ đặt lại các kệ trong phòng đang mở. **Hoàn tác** khôi phục thay đổi vừa thực hiện.
 
 ## Đồng bộ thiết bị
 

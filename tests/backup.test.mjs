@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import initSqlJs from "sql.js";
 import { snapshot } from "../src/sync/snapshot.ts";
 import { readPet, lookOf, changeLook } from "../src/pet.ts";
+import { lead, guest, furnish } from "../src/universe.ts";
+import { defaultRule, refreshLists } from "../src/smart.ts";
 import { newCode, unlock } from "../src/sync/crypto.ts";
 import {
   readDatabase,
@@ -103,7 +105,12 @@ test("portable SQLite stores only saved metadata, preserves order and exports no
 });
 test("SQLite round trips multiple pet outfits and imports the original cat format", () => {
   const collection = changeLook(
-    { ...pet, species: "shiba", motion: "gentle", rooftop: false, show: true },
+    {
+      ...furnish(guest(lead(pet, "shiba"), "penguin"), 2, "lava"),
+      motion: "gentle",
+      rooftop: false,
+      show: true,
+    },
     { name: "Su", head: "mage", eyes: "stars", neck: "tie", color: "#af8edc" },
   );
   const file = writeDatabase(SQL, {
@@ -134,6 +141,64 @@ test("SQLite round trips multiple pet outfits and imports the original cat forma
   } finally {
     db.close();
   }
+});
+test("SQLite and sync preserve rules and authored labels, without exposing listening history or computed results", () => {
+  const l = library();
+  const { id } = video();
+  const rule = {
+    ...defaultRule,
+    genre: "Indie",
+    mood: "Vui vẻ",
+    sort: "most",
+    history: "week",
+    limit: 10,
+  };
+  Object.assign(l.tracks[id], { genre: "Indie", mood: "Vui vẻ" });
+  l.lists.push({
+    id: "week",
+    name: "Gần đây",
+    cover: 1,
+    smart: rule,
+    ids: [id, "file-1"],
+  });
+  const doc = snapshot(l);
+  assert.deepEqual(doc.lists.at(-1).ids, []);
+  assert.deepEqual(doc.lists.at(-1).smart, rule);
+  const bytes = writeDatabase(SQL, { library: doc, pet });
+  const restored = readDatabase(SQL, bytes);
+  assert.deepEqual(restored.library, doc);
+  const db = new SQL.Database(bytes);
+  try {
+    assert.equal(
+      db.exec("SELECT * FROM playlist_tracks WHERE playlist_id='week'").length,
+      0,
+    );
+    db.run("UPDATE settings SET value=? WHERE name='filters'", [
+      JSON.stringify({ rules: { week: { ...rule, limit: -30 } }, labels: {} }),
+    ]);
+    assert.throws(() => readDatabase(SQL, db.export()));
+    db.run("UPDATE settings SET value=? WHERE name='filters'", [
+      JSON.stringify({
+        rules: { week: rule },
+        labels: { [id]: { mood: "Unknown" } },
+      }),
+    ]);
+    assert.throws(() => readDatabase(SQL, db.export()));
+  } finally {
+    db.close();
+  }
+  const imported = restoredLibrary(library(), restored.library, false);
+  const next = restoredLibrary(imported, restored.library, false);
+  assert.equal(next.lists.filter((list) => list.smart).length, 1);
+  assert.equal(next.tracks[id].mood, "Vui vẻ");
+  const day = "2026-04-03";
+  const populated = refreshLists(next, { [day]: { [id]: [30000, 1] } }, day);
+  assert.deepEqual(populated.lists.find((p) => p.smart).ids, [id]);
+  assert.deepEqual(snapshot(populated).lists.find((p) => p.smart).ids, []);
+  assert.deepEqual(
+    refreshLists(populated, {}, day).lists.find((p) => p.smart).ids,
+    [],
+  );
 });
 test("SQLite restore rejects foreign files, unexpected tables and invalid contents", () => {
   assert.throws(() => readDatabase(SQL, new Uint8Array(120)), /SQLite/);

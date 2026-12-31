@@ -3,6 +3,11 @@ import type { Library, Track, List } from "../model.ts";
 // Browsing a private playlist never adds it to the saved library. A favorite
 // or an explicit copy retains the chosen playable links independently.
 export function persistentLibrary(l: Library): Library {
+  // Derived membership may depend on private listening history. Only keep
+  // its rule and compute the current result again when opening the library.
+  if (l.lists.some((p) => p.smart && p.ids.length)) {
+    l = { ...l, lists: l.lists.map((p) => (p.smart ? { ...p, ids: [] } : p)) };
+  }
   if (
     !l.lists.some((p) => p.youtube) &&
     !Object.values(l.tracks).some((t) => t.session)
@@ -40,7 +45,7 @@ export function retainSavedTracks(
   }
   change.likes?.forEach(retain);
   for (const list of change.lists ?? [])
-    if (!list.youtube) list.ids.forEach(retain);
+    if (!list.youtube && !list.smart) list.ids.forEach(retain);
   return result ? { ...change, tracks: result } : change;
 }
 export function restoreBrowsing(old: Library, fresh: Library): Library {

@@ -1,3 +1,4 @@
+import { readUniverse, type Universe } from "./universe.ts";
 export const coats = [
   { name: "Mơ", color: "#ffc086" },
   { name: "Tuyết", color: "#eff1ff" },
@@ -67,6 +68,7 @@ export const sizes = [
   { id: "large", name: "Lớn", factor: 1.22 },
 ] as const;
 export type Pet = {
+  universe: Universe;
   species: Species;
   looks: Partial<Record<Species, Look>>;
   show: boolean;
@@ -92,10 +94,14 @@ export function defaultLook(kind: Species): Look {
 export function lookOf(pet: Pet, kind = pet.species) {
   return pet.looks[kind] ?? defaultLook(kind);
 }
-export function changeLook(pet: Pet, change: Partial<Look>): Pet {
+export function changeLook(
+  pet: Pet,
+  change: Partial<Look>,
+  kind: Species = pet.species,
+): Pet {
   return {
     ...pet,
-    looks: { ...pet.looks, [pet.species]: { ...lookOf(pet), ...change } },
+    looks: { ...pet.looks, [kind]: { ...lookOf(pet, kind), ...change } },
   };
 }
 export function wear(look: Look, item: Gear): Look {
@@ -144,8 +150,10 @@ export function readPet(input: unknown): Pet {
     const cat = readLook({ name: raw.name, color: coats[index]?.color }, "cat");
     looks.cat = outfit ? wear({ ...cat, ...bare }, outfit.id) : cat;
   }
+  const kind = species.find((s) => s.id === raw.species)?.id ?? "cat";
   return {
-    species: species.find((s) => s.id === raw.species)?.id ?? "cat",
+    species: kind,
+    universe: readUniverse(raw.universe, kind, species),
     looks,
     show: raw.show !== false,
     rooftop: raw.rooftop !== false,

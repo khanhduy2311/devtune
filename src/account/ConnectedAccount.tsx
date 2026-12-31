@@ -4,6 +4,7 @@ import { syncNow, useSync, eraseCloud } from "../sync/client";
 import { signOut, storageKey } from "./session";
 import { useCatalog, readable } from "./catalog";
 import { GoogleButton } from "./GoogleButton";
+import { removeAccountStats } from "../listenStore";
 
 export function ConnectedAccount() {
   const data = useCatalog((c) => c.data);
@@ -31,6 +32,7 @@ export function ConnectedAccount() {
         "devtune-sync-v1",
       ])
         localStorage.removeItem(storageKey(k));
+      removeAccountStats();
       indexedDB.deleteDatabase(storageKey("devtune-audio"));
       await signOut(true);
     } catch (err) {

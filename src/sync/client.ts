@@ -143,7 +143,7 @@ async function request(
 function apply(data: Snapshot) {
   const old = lib();
   if (equal(snapshot(old), data)) return;
-  const next = materialize(old, data);
+  let next = materialize(old, data);
   const p = state(),
     lost = p.current && !next.tracks[p.current];
   const broken = p.focus && p.focus.plan.ids.some((id) => !next.tracks[id]);
@@ -152,6 +152,7 @@ function apply(data: Snapshot) {
   applying = true;
   try {
     edit(next);
+    next = lib();
   } finally {
     applying = false;
   }

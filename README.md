@@ -51,6 +51,19 @@ Focus chọn 6 trong 8 bài mẫu, xếp thành 9 lượt vừa tròn **25:00** 
 
 [Hướng dẫn](docs/guide.md) · [Phím tắt](docs/guide.md#phím-tắt) · [Khi chuyển tab](docs/guide.md#khi-chuyển-tab)
 
+## Từ lịch nghe đến playlist
+
+Gõ `analytics` để xem tuần này bạn nghe gì nhiều nhất. Chọn **Tạo Smart Playlist** ngay trên bảng xếp hạng để lưu 25 bài đứng đầu. Mỗi ngày danh sách sẽ tính lại theo 7 ngày gần nhất. Đổi sang 30 hoặc 365 ngày nếu bạn muốn nhìn xa hơn.
+
+<p align="center">
+  <img src="docs/analytics.png" width="43%" alt="Music Analytics với lịch nghe 365 ngày và bảng xếp hạng theo số phút">
+  <img src="docs/smart-playlist.png" width="54%" alt="Bộ lọc Top 25 trong 7 ngày, xếp theo thời gian nghe và xem trước 8 bài">
+</p>
+
+*Ảnh minh họa dùng lịch nghe mẫu.* [Music Analytics](docs/guide.md#music-analytics) bắt đầu ghi khi bạn nghe trên trình duyệt này. Có thể tạm ngừng, tải CSV theo ngày hoặc xóa thống kê.
+
+Gõ `smart` để tự ghép điều kiện. Thử chọn **Đã thích**, đặt **Tối đa** là `4:00` rồi thêm tâm trạng **Thư giãn**. Lần sau bạn thả tim một bài phù hợp, [Smart Playlist](docs/guide.md#smart-playlist) sẽ tự thêm bài đó.
+
 ## Mang thư viện sang máy khác
 
 Mở **YouTube → Đăng nhập bằng Google** để lưu playlist, bài yêu thích, lượt lặp và giao diện theo tài khoản. Chọn **Đăng nhập và liên kết YouTube** nếu muốn mở thêm playlist của kênh và *Video đã thích*. Bấm **Lưu bản sao để sửa** để sắp xếp lại các bài trong DevTune. [Cách nhập từ YouTube](docs/guide.md#google-và-youtube)
@@ -67,6 +80,12 @@ Muốn giữ một bản riêng? Gõ `backup` để tải [tệp SQLite](docs/gu
 Gõ `studio` để thử 12 bảng màu, chỉnh màu nhấn, độ trong suốt, phông chữ, nền và sóng âm.
 
 Gõ `pet` hoặc bấm vào thú cưng trên mái nhà để mở [Pixel Pet](docs/guide.md#pixel-pet). Cả 12 thú cưng và 18 phụ kiện đều miễn phí, dùng được ngay cả khi nghe ở chế độ khách. Mỗi con nhớ tên, màu và bộ đồ riêng.
+
+Gõ `universe` để mời tối đa 4 bạn vào [Pet Universe](docs/guide.md#pet-universe). Kéo để đổi chỗ, chọn **Chuyền bóng** hoặc mở toàn cảnh để nghe nhạc cùng cả nhóm. Mỗi phòng nhớ riêng ba món bạn đặt trên kệ.
+
+<p align="center">
+  <img src="docs/pet-universe.png" width="78%" alt="Mèo, cáo, axolotl và rồng nghe nhạc trong vườn anh đào của Pet Universe">
+</p>
 
 ## Chạy trên máy
 

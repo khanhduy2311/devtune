@@ -1,6 +1,7 @@
 import demo from "../demo.json" with { type: "json" };
 import { maxGlass, isHex, palettes } from "../theme.ts";
 import { restoreBrowsing } from "../account/library.ts";
+import { genres, moods, readRule } from "../smart.ts";
 import {
   waveStyles,
   wallpapers,
@@ -73,6 +74,8 @@ function readTrack(value: unknown): SharedTrack {
     duration: entry?.duration ?? integer(t.duration, 31536000),
     ...(!entry ? { video: id.slice(3) } : {}),
     ...(t.custom === true ? { custom: true } : {}),
+    ...(t.genre ? { genre: option(t.genre, genres) } : {}),
+    ...(t.mood ? { mood: option(t.mood, moods) } : {}),
     ...(!entry && t.timing != null
       ? { timing: option(t.timing, ["unavailable", "live"] as const) }
       : {}),
@@ -115,7 +118,10 @@ export function validate(value: unknown): Snapshot {
       id,
       name: str(list.name, 100),
       cover: integer(list.cover, 8),
-      ids: ids(list.ids),
+      ids: list.smart === undefined ? ids(list.ids) : [],
+      ...(list.smart === undefined
+        ? {}
+        : { smart: readRule(list.smart) ?? invalid() }),
     };
   });
   const p = object(data.preferences);
@@ -155,7 +161,7 @@ export function snapshot(l: Library): Snapshot {
       .map((p) => ({
         ...p,
         id: p.id === l.installedPlaylists?.test ? "test" : p.id,
-        ids: p.ids.filter((id) => shared.has(id)),
+        ids: p.smart ? [] : p.ids.filter((id) => shared.has(id)),
       })),
     preferences: l,
   });
@@ -304,7 +310,11 @@ export function materialize(l: Library, data: Snapshot): Library {
   const lists = data.lists.map((list) => {
     const id =
       list.id === "test" ? (l.installedPlaylists?.test ?? "test") : list.id;
-    return { ...list, id, ids: keepFiles(list.ids, before.get(id)?.ids ?? []) };
+    return {
+      ...list,
+      id,
+      ids: list.smart ? [] : keepFiles(list.ids, before.get(id)?.ids ?? []),
+    };
   });
   if (new Set(lists.map((list) => list.id)).size !== lists.length)
     return invalid();
