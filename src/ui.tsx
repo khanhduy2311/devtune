@@ -47,11 +47,13 @@ export function Favorite({ id }: { id: string }) {
 }
 export function Modal({
   title,
+  titleExtra,
   close,
   children,
   className,
 }: {
   title: string;
+  titleExtra?: ReactNode;
   close: () => void;
   children: ReactNode;
   className?: string;
@@ -75,6 +77,7 @@ export function Modal({
       <section>
         <header>
           <h2>{title}</h2>
+          {titleExtra}
           <button className="icon" aria-label="Đóng" onClick={close}>
             <X />
           </button>

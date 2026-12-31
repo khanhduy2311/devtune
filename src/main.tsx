@@ -14,7 +14,7 @@ import {
   Keyboard,
   Settings2,
   Database,
-  Cat,
+  PawPrint,
   Ellipsis,
   Shuffle,
   Play,
@@ -564,7 +564,11 @@ function App() {
           <div className="content">
             <div className="stage">
               <section className={"hero scene" + (list?.cover ?? 0)}>
-                <LiveScene room={room} cover={list?.cover ?? 0} />
+                <LiveScene
+                  room={room}
+                  cover={list?.cover ?? 0}
+                  openPet={() => open("pet")}
+                />
                 <RoomButton room={room} toggle={toggleRoom} />
                 {room && <RoomInfo />}
                 <div className="eyebrow">
@@ -1000,7 +1004,7 @@ function App() {
               Theme Studio <Palette />
             </button>
             <button className="option" onClick={() => open("pet")}>
-              Pixel Pet <Cat />
+              Pixel Pet <PawPrint />
             </button>
             <button className="option" onClick={() => open("youtube")}>
               {account

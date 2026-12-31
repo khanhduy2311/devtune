@@ -12,7 +12,6 @@ import {
   persistentLibrary,
   retainSavedTracks,
 } from "../src/account/library.ts";
-import { readPet, listened, milestone, petTime } from "../src/pet.ts";
 import { palettes, themeStyle, rawAccent, isHex } from "../src/theme.ts";
 import { getIds } from "../src/model.ts";
 
@@ -161,19 +160,6 @@ test("opening YouTube is ephemeral until a favorite or a copy is saved", () => {
   assert.equal(copied.lists.length, 1);
   assert.deepEqual(copied.lists[0].ids, copied.likes);
   assert.deepEqual(getIds(copied, "library"), copied.likes);
-});
-test("Pixel Pet progresses with actual audio, ignoring seeks, stalls and invalid settings", () => {
-  const start = { position: 10, now: 5000 };
-  assert.equal(listened(start, { position: 12, now: 7000 }), 2);
-  assert.equal(listened(start, { position: 28, now: 5500 }), 0);
-  assert.equal(listened(start, { position: 10, now: 6500 }), 0);
-  assert.equal(listened(undefined, start), 0);
-  assert.equal(milestone(899).next.id, "leaf");
-  assert.equal(milestone(900).next.id, "shades");
-  assert.equal(milestone(28800).progress, 1);
-  assert.equal(readPet({ seconds: 900, item: "crown" }).item, "phones");
-  assert.equal(readPet({ seconds: 900, item: "leaf" }).item, "leaf");
-  assert.equal(petTime(3660), "1 giờ 1 phút");
 });
 test("Theme Studio preserves the chosen fill, improves dark text and clamps opacity", () => {
   assert.equal(palettes.length, 12);

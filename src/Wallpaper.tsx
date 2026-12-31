@@ -10,23 +10,52 @@ import {
 } from "lucide-react";
 import { edit, useLib, lib, usePlayer, state, toast } from "./store";
 import { wallpapers } from "./model";
-import { makeCity, skyAt } from "./city";
-import { accentText } from "./theme";
+import { makeCity, skyAt, roofPosition } from "./city";
+import { ActivePet } from "./PixelPet";
+import { usePet } from "./petStore";
+import { lookOf, sizes } from "./pet";
 import { readLevels } from "./meter";
 import "./wallpaper.css";
 
-export function LiveScene({ cover, room }: { cover: number; room: boolean }) {
+function Rooftop({ open }: { open?: () => void }) {
+  const pet = usePet();
+  if (!pet.rooftop) return null;
+  const scale = sizes.find((s) => s.id === pet.size)!.factor;
+  const sprite = <ActivePet pet={pet} />;
+  const style = { width: scale * 100 + "%" };
+  if (!open) return <div style={style}>{sprite}</div>;
+  return (
+    <button
+      style={style}
+      onClick={open}
+      aria-label={"Tùy chỉnh " + lookOf(pet).name}
+      title="Tùy chỉnh Pixel Pet"
+    >
+      {sprite}
+    </button>
+  );
+}
+export function LiveScene({
+  cover,
+  room,
+  openPet,
+}: {
+  cover: number;
+  room: boolean;
+  openPet?: () => void;
+}) {
   const mode = useLib((l) => l.wallpaper),
-    animated = useLib((l) => l.animated),
-    accent = useLib(accentText);
+    animated = useLib((l) => l.animated);
   const ref = useRef<HTMLCanvasElement>(null);
+  const roof = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     const ctx = el?.getContext("2d", { alpha: false });
     if (!ctx || !el || mode === "still") return;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     let painter: ReturnType<typeof makeCity> | undefined;
-    let frame = 0,
+    let lastJump = -1,
+      frame = 0,
       visible = true,
       last = 0,
       elapsed = 0;
@@ -39,10 +68,24 @@ export function LiveScene({ cover, room }: { cover: number; room: boolean }) {
       elapsed += animate && last ? Math.min(0.12, (now - last) / 1000) : 0;
       last = now;
       const p = state();
-      const playing = animate && p.playing && !p.loading;
+      const pet = usePet.getState();
+      const playing =
+        animate &&
+        p.playing &&
+        !p.loading &&
+        !p.waiting &&
+        pet.rooftop &&
+        pet.motion === "bounce";
       const levels =
         playing && !lib().tracks[p.current]?.video ? readLevels() : null;
-      painter(ctx!, elapsed, playing, levels?.[6] ?? 0.4);
+      painter(ctx!, elapsed);
+      if (roof.current) {
+        const jump = levels ? Math.round(levels[6] * 3) : 0;
+        if (jump !== lastJump) {
+          roof.current.style.translate = "0 " + -jump + "%";
+          lastJump = jump;
+        }
+      }
     }
     function wake() {
       cancelAnimationFrame(frame);
@@ -62,7 +105,19 @@ export function LiveScene({ cover, room }: { cover: number; room: boolean }) {
       const hour = new Date().getHours();
       sky = skyAt(hour, mode, cover);
       el!.dataset.sky = sky;
-      painter = makeCity(el!.width, el!.height, mode, cover, hour, accent);
+      const compact = !room && width < 530;
+      const { cx, floorY, sprite } = roofPosition(
+        el!.width,
+        el!.height,
+        compact,
+      );
+      if (roof.current) {
+        roof.current.style.left = (cx / el!.width) * 100 + "%";
+        roof.current.style.top = (floorY / el!.height) * 100 + "%";
+        roof.current.style.width =
+          Math.round((sprite * width) / el!.width) + "px";
+      }
+      painter = makeCity(el!.width, el!.height, mode, cover, hour, compact);
       wake();
     }
     const ro = new ResizeObserver(resize);
@@ -89,9 +144,14 @@ export function LiveScene({ cover, room }: { cover: number; room: boolean }) {
       document.removeEventListener("visibilitychange", wake);
       reduced.removeEventListener("change", wake);
     };
-  }, [mode, accent, animated, cover, room]);
+  }, [mode, animated, cover, room]);
   return mode === "still" ? null : (
-    <canvas className="city" ref={ref} data-mode={mode} aria-hidden />
+    <>
+      <canvas className="city" ref={ref} data-mode={mode} aria-hidden />
+      <div className="pet-roof" ref={roof}>
+        <Rooftop open={openPet} />
+      </div>
+    </>
   );
 }
 

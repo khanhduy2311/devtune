@@ -134,6 +134,9 @@ function light(color: number[]) {
   );
   return r * 0.2126 + g * 0.7152 + b * 0.0722;
 }
+export function luminance(color: string) {
+  return light(rgb(color));
+}
 function mix(color: number[], other: number[], weight: number) {
   return color.map((n, i) => Math.round(n * (1 - weight) + other[i] * weight));
 }
@@ -144,7 +147,7 @@ function hex(color: number[]) {
 // that would otherwise disappear against the dark panel.
 export function accentText(p: Choice) {
   const color = rgb(rawAccent(p));
-  const base = light(rgb(palette(p.theme).panel));
+  const base = luminance(palette(p.theme).panel);
   for (let n = 0; n < 20; n++) {
     const candidate = mix(color, [255, 255, 255], n / 20);
     if ((light(candidate) + 0.05) / (base + 0.05) >= 4.5) return hex(candidate);
@@ -163,7 +166,7 @@ export function themeStyle(p: Choice) {
     "--line": "color-mix(in srgb, var(--panel), #ffffff 9%)",
     "--accent": accent,
     "--paint": raw,
-    "--on-paint": light(rgb(raw)) > 0.179 ? "#09090e" : "#ffffff",
+    "--on-paint": luminance(raw) > 0.179 ? "#09090e" : "#ffffff",
     "--companion": preset.right,
     "--glass": glass + "%",
     "--haze": glass * 0.58 + "%",

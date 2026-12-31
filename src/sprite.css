@@ -1,0 +1,250 @@
+/* Coordinates in the SVG use a shared 40-pixel grid. Anchor legs and wings
+   locally so their movement stays connected to the body. */
+svg.pet-sprite,
+button svg.pet-sprite {
+  --shade: color-mix(in srgb, var(--fur), #512249 28%);
+  --mark: color-mix(in srgb, var(--fur), #381029 51%);
+  --rim: color-mix(in srgb, var(--fur), #fff6e2 60%);
+  --light: color-mix(in srgb, var(--fur), #fff9ed 42%);
+  --tempo: 0.68s;
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+/* Keep the chosen fill intact, even on near-black coats. */
+.pet-sprite[data-dark] {
+  --pet-ink: #786693;
+  --shade: color-mix(in srgb, var(--fur), #9c85b7 32%);
+  --mark: color-mix(in srgb, var(--fur), #cbb1d6 45%);
+}
+.pet-sprite[data-dark] .sprite-face {
+  --pet-ink: #231a34;
+}
+.pet-sprite[data-motion="gentle"] {
+  --tempo: 1.42s;
+}
+.sprite-head {
+  transform-origin: 20px 28px;
+}
+.sprite-eyes {
+  transform-origin: 20px 20px;
+}
+.sprite-tail {
+  transform-origin: 28px 33px;
+}
+.sprite-ears {
+  transform-origin: 20px 15px;
+}
+.sprite-wings {
+  transform-origin: 20px 25px;
+}
+.sprite-flipper {
+  transform-origin: 12px 26px;
+}
+.sprite-body {
+  transform-origin: 20px 36px;
+}
+.pet-sprite.asleep .sprite-head {
+  transform: translateY(1px);
+}
+.pet-sprite.asleep .sprite-ears {
+  transform: scaleY(0.88);
+}
+.pet-sprite:is([data-species="fox"], [data-species="dragon"]) .sprite-sign {
+  translate: 2px -2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .motion .pet-sprite:not([data-motion="still"]) {
+    &.awake .sprite-eyes {
+      animation: pet-blink 4.2s steps(1, end) infinite;
+    }
+    &.asleep .sprite-head {
+      animation: pet-breathe 3s steps(3, end) infinite;
+    }
+    &.asleep .sprite-tail {
+      animation: pet-swing 2.4s steps(6, end) infinite alternate;
+    }
+    &.grooving .sprite-head {
+      animation: pet-nod var(--tempo) steps(3, end) infinite;
+    }
+    &.grooving .sprite-tail {
+      animation: pet-wag calc(var(--tempo) * 0.65) steps(5, end) infinite
+        alternate;
+    }
+    &.grooving .sprite-flipper {
+      animation: pet-flap calc(var(--tempo) * 0.5) steps(4, end) infinite
+        alternate;
+    }
+    &.grooving .sprite-wings {
+      animation: pet-spread calc(var(--tempo) * 0.5) steps(3, end) infinite
+        alternate;
+    }
+    &.grooving:is(
+        [data-species="rabbit"],
+        [data-species="fox"],
+        [data-species="axolotl"],
+        [data-species="shiba"]
+      )
+      .sprite-ears {
+      animation: pet-twitch var(--tempo) steps(4, end) infinite;
+    }
+    &.grooving[data-motion="bounce"]:is(
+        [data-species="rabbit"],
+        [data-species="frog"],
+        [data-species="dragon"]
+      )
+      .sprite-body {
+      animation: pet-hop calc(var(--tempo) * 2) steps(5, end) infinite;
+    }
+    &.grooving[data-motion="bounce"]:is(
+        [data-species="duck"],
+        [data-species="penguin"],
+        [data-species="panda"],
+        [data-species="hamster"]
+      )
+      .sprite-body {
+      animation: pet-sway var(--tempo) steps(6, end) infinite alternate;
+    }
+    &.grooving[data-motion="bounce"]:is(
+        [data-species="cat"],
+        [data-species="shiba"],
+        [data-species="fox"],
+        [data-species="koala"],
+        [data-species="axolotl"]
+      )
+      .sprite-head {
+      animation-name: pet-bop;
+    }
+    & .sprite-sign {
+      animation: pet-rise 3s steps(10, end) infinite;
+    }
+    &.grooving .sprite-sign {
+      animation-duration: calc(var(--tempo) * 2);
+    }
+  }
+}
+@keyframes pet-blink {
+  0%,
+  93%,
+  100% {
+    transform: scaleY(1);
+  }
+  95%,
+  97% {
+    transform: scaleY(0.25);
+  }
+}
+@keyframes pet-breathe {
+  0%,
+  100% {
+    transform: translateY(1.5px);
+  }
+  50% {
+    transform: translateY(0.35px);
+  }
+}
+@keyframes pet-swing {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(4deg);
+  }
+}
+@keyframes pet-wag {
+  from {
+    transform: rotate(-19deg);
+  }
+  to {
+    transform: rotate(12deg);
+  }
+}
+@keyframes pet-flap {
+  from {
+    transform: rotate(-10deg);
+  }
+  to {
+    transform: rotate(42deg);
+  }
+}
+@keyframes pet-spread {
+  from {
+    transform: scale(0.95, 0.85);
+  }
+  to {
+    transform: scale(1.08, 1.5);
+  }
+}
+@keyframes pet-twitch {
+  0%,
+  70%,
+  100% {
+    transform: scale(1);
+  }
+  85% {
+    transform: scale(1.07, 0.8);
+  }
+}
+@keyframes pet-nod {
+  0%,
+  100% {
+    transform: translateY(1px);
+  }
+  50% {
+    transform: translateY(-0.5px);
+  }
+}
+@keyframes pet-hop {
+  0%,
+  45%,
+  100% {
+    transform: translateY(0);
+  }
+  52%,
+  78% {
+    transform: scale(1.04, 0.93);
+  }
+  65% {
+    transform: translateY(-2px);
+  }
+}
+@keyframes pet-sway {
+  from {
+    transform: rotate(-6deg);
+  }
+  to {
+    transform: rotate(6deg);
+  }
+}
+@keyframes pet-bop {
+  0%,
+  100% {
+    transform: translate(0, 1px);
+  }
+  28% {
+    transform: translate(-1px, -1px) rotate(-3deg);
+  }
+  52% {
+    transform: translate(0, 0.5px);
+  }
+  80% {
+    transform: translate(1px, -1px) rotate(3deg);
+  }
+}
+@keyframes pet-rise {
+  0% {
+    opacity: 0;
+    transform: translate(-1px, 3px);
+  }
+  25%,
+  72% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(1px, -3px);
+  }
+}

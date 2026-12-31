@@ -129,103 +129,22 @@ export function skyAt(hour: number, mode: Wallpaper, cover: number) {
   return cover === 1 || cover === 5 ? "indigo" : "neon";
 }
 
-function cat(
-  c: Ctx,
-  x: number,
-  y: number,
-  height: number,
-  t: number,
-  playing: boolean,
-  accent: string,
-  energy: number,
-) {
-  const s = max(0.6, height / 42);
-  const dark = "#100d27",
-    shade = "#191532",
-    edge = "#967dcf",
-    pink = "#ef97df";
-  const bob = playing ? round(s * (0.6 * sin(t * 4) + energy * 1.6)) : 0;
-  const pulse = playing ? 0.5 + 0.5 * sin(t * 3) : 0.2;
-  const b = (dx: number, dy: number, w: number, h: number, color: string) =>
-    box(c, x + dx * s, y + dy * s, w * s, h * s, color);
-  const oval = (dx: number, dy: number, w: number, h: number, color: string) =>
-    dot(c, x + dx * s, y + dy * s, w * s, h * s, color);
-  // The tail curls back toward the ledge. Its base stays fixed on the hip.
-  for (const outline of [true, false])
-    for (let i = 0; i <= 54; i++) {
-      const a = i / 54;
-      const phase = a * PI * 1.23;
-      const swing =
-        sin(t * (playing ? 2.45 : 0.92)) * a * a * (playing ? 5 : 1.6);
-      const tx = 5 + a * 13 + 11 * sin(phase);
-      const ty = -6 + 10 * (1 - cos(phase)) * 0.57 + swing;
-      if (outline) oval(tx, ty - 0.7, 2.4, 2.4, edge);
-      else oval(tx, ty, 2.25, 2.1, dark);
-    }
-  oval(0, -10, 10.2, 11.8, edge);
-  oval(0.8, -10, 10, 11.8, dark);
-  b(-9, -6, 19, 6, dark);
-  b(-6, -2, 4, 2, shade);
-  b(3, -2, 5, 2, shade);
-  b(-7, -19, 14, 5, shade);
-  b(-7, -18, 14, 1.6, accent);
-  b(-1, -17, 2, 2, "#ffe1a2");
-  y += bob;
-  for (const sign of [-1, 1]) {
-    for (let r = 0; r < 15; r++) {
-      const width = Math.min(9, r * 0.65 + 1);
-      const start = sign < 0 ? -10 : 10 - width;
-      b(start, -44 + r, width, 1.25, r < 2 ? pink : edge);
-      if (r > 2)
-        b(start + 1, -44 + r, width - 1.9, 1.25, r < 10 ? "#5c386b" : dark);
-    }
-  }
-  oval(0, -28, 11, 9, edge);
-  oval(0.25, -27.55, 10.8, 8.95, dark);
-  oval(-1, -26.8, 8.8, 6.7, shade);
-  const blink = t % 5 > 4.82 || (!playing && t % 9 > 6);
-  for (const sign of [-1, 1]) {
-    const dx = sign * 4 - 1;
-    b(dx - 1, -27, 2, blink ? 1 : 3, "#ffdd9a");
-    if (!blink) b(dx - 1, -27, 1, 1, "#fffcf0");
-    for (let j = 0; j < 2; j++)
-      b(sign * 9 - (sign < 0 ? 5 : 0), -24 + j * 2, 5, 1, edge);
-  }
-  b(-1.8, -24, 2, 1, pink);
-  b(-1.3, -23, 1, 0.7, edge);
-  b(-2.5, -22.5, 1.4, 0.6, edge);
-  b(-0.2, -22.5, 1.4, 0.6, edge);
-  // Headphone band, soft rim lights and a pair of small equalizer LEDs.
-  for (let i = -11; i <= 11; i += 0.35) {
-    const dy = -28 - Math.sqrt(max(0, 121 - i * i));
-    b(i, dy, 1.1, 2.1, dark);
-    b(i, dy - 0.8, 1, 1, accent);
-  }
-  for (const sign of [-1, 1]) {
-    const dx = sign * 11;
-    oval(dx, -27, 3.6, 5.4, "#342554");
-    oval(dx, -27, 2.75, 4.3, accent);
-    oval(dx, -27, 2, 3, "#241d44");
-    b(dx - 0.5, -27 - pulse, 1, 1 + 2 * pulse, "#9cfbea");
-    if (playing) glow(c, x + dx * s, y - 27 * s, 6 * s, accent + "48");
-  }
-  for (const side of [-1, 1]) {
-    for (let j = 0; j < 3; j++)
-      b(side < 0 ? -15 : 6, -23 + j * 1.7, 8, 0.45, "#e1c3ff9f");
-  }
-  if (playing) {
-    for (let k = 0; k < 2; k++) {
-      const a = (t * 0.39 + k * 0.5) % 1;
-      const u = 17 + 5 * sin(a * PI + k),
-        v = -25 - 20 * a;
-      c.globalAlpha = 0.86 * Math.sin(a * PI);
-      b(u, v, 3, 2, accent);
-      b(u + 2, v - 5, 1, 6, accent);
-      b(u + 3, v - 5, 2, 1, accent);
-      c.globalAlpha = 1;
-    }
-  }
+// Share the ledge coordinates with the animated SVG so it stays grounded
+// when the banner resizes, without painting the skyline on outfit changes.
+export function roofPosition(w: number, h: number, compact: boolean) {
+  const tall = w / h < 1.28;
+  return {
+    cx: round(
+      w * (compact ? 0.835 : tall ? 0.73 : w / h < 2.5 ? 0.775 : 0.785),
+    ),
+    floorY: round(h * (compact ? 0.625 : tall ? 0.79 : 0.82)),
+    sprite: min(
+      h * (compact ? 0.46 : 0.55),
+      w * (compact ? 0.26 : tall ? 0.385 : 0.29),
+    ),
+  };
 }
+
 function rain(c: Ctx, w: number, h: number, drops: number[][], t: number) {
   c.fillStyle = "#06143535";
   c.fillRect(0, 0, w, h);
@@ -256,7 +175,7 @@ export function makeCity(
   mode: Wallpaper,
   cover: number,
   hour: number,
-  accent: string,
+  compact: boolean,
 ) {
   const rnd = seedRandom(537 + cover * 367);
   const sky = skyAt(hour, mode, cover);
@@ -270,8 +189,7 @@ export function makeCity(
   const tall = w / h < 1.28;
   const narrow = w / h < 2.5;
   const horizon = round(h * (tall ? 0.69 : 0.63));
-  const cx = round(w * (tall ? 0.73 : narrow ? 0.775 : 0.785));
-  const floorY = round(h * (tall ? 0.79 : 0.82));
+  const { cx, floorY } = roofPosition(w, h, compact);
   const moonX = round(w * (tall ? 0.74 : narrow ? 0.65 : 0.635));
   const moonY = round(h * (tall ? 0.28 : 0.29));
   const moonR = max(6, round(min(w * 0.068, h * 0.104)));
@@ -413,7 +331,7 @@ export function makeCity(
     const y = round(poleY + offset * h);
     box(c, poleX - pWidth * 3, y, pWidth * 7, 2, near);
     box(c, poleX - pWidth * 2, y - 2, pWidth, 2, near);
-    wire(c, cx - h * 0.02, floorY - h * 0.12, poleX, y + 1, 0.055 * h, near);
+    wire(c, cx - h * 0.02, floorY, poleX, y + 1, 0.055 * h, near);
     wire(c, poleX, y, w, y - h * 0.072, 0.008 * h, near);
   }
   box(c, poleX - pWidth * 2, poleY + h * 0.145, pWidth * 2, h * 0.11, near);
@@ -433,7 +351,7 @@ export function makeCity(
     rnd() * h,
     rnd() + 0.35,
   ]);
-  return function draw(target: Ctx, t: number, moving: boolean, pulse: number) {
+  return function draw(target: Ctx, t: number) {
     target.drawImage(base, 0, 0);
     for (const [x, y, phase] of stars) {
       const brightness = sin(t * 1.8 + phase);
@@ -471,16 +389,6 @@ export function makeCity(
         );
       target.globalAlpha = 1;
     }
-    cat(
-      target,
-      cx,
-      floorY,
-      min(h * 0.395, w * (tall ? 0.34 : 0.205)),
-      t,
-      moving,
-      accent,
-      pulse,
-    );
     if (mode === "rain") rain(target, w, h, drops, t);
   };
 }

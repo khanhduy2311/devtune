@@ -60,11 +60,13 @@ Muốn giữ một bản riêng? Gõ `backup` để tải [tệp SQLite](docs/gu
 ## Góc nghe nhạc
 
 <p align="center">
-  <img src="docs/theme-studio.png" width="64%" alt="Theme Studio với nền thành phố neon, mã màu HEX, lựa chọn phông chữ và ba kiểu sóng">
-  <img src="docs/pixel-pet.png" width="31.4%" alt="Mochi trong bảng Pixel Pet, với bốn màu lông và sáu phụ kiện">
+  <img src="docs/theme-studio.png" width="46%" alt="Theme Studio với nền thành phố neon, mã màu HEX, lựa chọn phông chữ và ba kiểu sóng">
+  <img src="docs/pixel-pet.png" width="49%" alt="Bảng chọn 12 thú cưng của Pixel Pet, với cáo Maple đội mầm non và đeo khăn quàng đỏ">
 </p>
 
-Gõ `studio` để thử 12 bảng màu, chỉnh màu nhấn, độ trong suốt, phông chữ, nền và sóng âm. Gõ `pet` để đặt tên cho mèo hoặc chọn màu lông. Mochi mở khóa món phụ kiện đầu tiên sau 15 phút nghe nhạc mẫu hoặc nhạc trên máy.
+Gõ `studio` để thử 12 bảng màu, chỉnh màu nhấn, độ trong suốt, phông chữ, nền và sóng âm.
+
+Gõ `pet` hoặc bấm vào thú cưng trên mái nhà để mở [Pixel Pet](docs/guide.md#pixel-pet). Cả 12 thú cưng và 18 phụ kiện đều miễn phí, dùng được ngay cả khi nghe ở chế độ khách. Mỗi con nhớ tên, màu và bộ đồ riêng.
 
 ## Chạy trên máy
 
@@ -87,4 +89,4 @@ Mở [127.0.0.1:5217](http://127.0.0.1:5217/). Trên Windows, bạn cũng có th
 
 Tám bản nhạc mẫu lấy từ [Open Lo-Fi của btahir](https://github.com/btahir/open-lofi) theo [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Video YouTube chạy qua [IFrame Player API](https://developers.google.com/youtube/iframe_api_reference).
 
-[Cảnh thành phố và chú mèo](src/city.ts) được vẽ bằng Canvas. [Ảnh bìa tĩnh](docs/artwork.md) được tạo bằng ImageGen.
+[Cảnh thành phố](src/city.ts) được vẽ bằng Canvas. [Thú cưng](src/PetSprite.tsx) và [phụ kiện](src/PetGear.tsx) dùng SVG trên lưới 40 × 40. [Ảnh bìa tĩnh](docs/artwork.md) được tạo bằng ImageGen.

@@ -17,7 +17,6 @@ import {
   type VideoQueue,
 } from "./videoQueue";
 import { attachMeter } from "./meter";
-import { followAudio } from "./petStore";
 import { readFile } from "./files";
 import {
   replanFocus,
@@ -27,7 +26,6 @@ import {
 } from "./focus";
 
 const audio = new Audio();
-followAudio(audio);
 let yt: YT.Player | undefined;
 let pendingPlay = false;
 let timeout: number;

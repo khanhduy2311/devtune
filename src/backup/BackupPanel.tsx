@@ -159,7 +159,7 @@ export function BackupPanel({
           (id) => !lib().tracks[id],
         );
         edit(next);
-        if (appearance) restorePet(preview.pet);
+        const petSaved = !appearance || restorePet(preview.pet);
         const player = state();
         if (!player.current && !player.focus) {
           const queue = getIds(next, "library");
@@ -174,7 +174,11 @@ export function BackupPanel({
         }
         queueMetadata(added);
         close();
-        toast("Đã gộp bản sao SQLite vào thư viện.");
+        toast(
+          petSaved
+            ? "Đã gộp bản sao SQLite vào thư viện."
+            : "Đã gộp thư viện. Trình duyệt chỉ giữ Pixel Pet trong tab này.",
+        );
       } catch {
         setIssue("Không thể gộp bản sao. Thư viện hiện tại vẫn được giữ.");
       }

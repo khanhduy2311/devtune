@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import initSqlJs from "sql.js";
 import { snapshot } from "../src/sync/snapshot.ts";
-import { readPet } from "../src/pet.ts";
+import { readPet, lookOf, changeLook } from "../src/pet.ts";
 import { newCode, unlock } from "../src/sync/crypto.ts";
 import {
   readDatabase,
@@ -100,6 +100,40 @@ test("portable SQLite stores only saved metadata, preserves order and exports no
     db.close();
   }
   assert.deepEqual(readDatabase(SQL, bytes), doc);
+});
+test("SQLite round trips multiple pet outfits and imports the original cat format", () => {
+  const collection = changeLook(
+    { ...pet, species: "shiba", motion: "gentle", rooftop: false, show: true },
+    { name: "Su", head: "mage", eyes: "stars", neck: "tie", color: "#af8edc" },
+  );
+  const file = writeDatabase(SQL, {
+    library: snapshot(library()),
+    pet: collection,
+  });
+  assert.deepEqual(readDatabase(SQL, file).pet, collection);
+  const db = new SQL.Database(file);
+  try {
+    db.run("UPDATE settings SET value=? WHERE name='pet'", [
+      JSON.stringify({
+        coat: 1,
+        name: "Kem",
+        seconds: 0,
+        item: "crown",
+        show: false,
+      }),
+    ]);
+    const restored = readDatabase(SQL, db.export()).pet;
+    assert.deepEqual(lookOf(restored), {
+      name: "Kem",
+      color: "#eff1ff",
+      head: "crown",
+      eyes: "none",
+      neck: "none",
+    });
+    assert.equal(restored.show, false);
+  } finally {
+    db.close();
+  }
 });
 test("SQLite restore rejects foreign files, unexpected tables and invalid contents", () => {
   assert.throws(() => readDatabase(SQL, new Uint8Array(120)), /SQLite/);

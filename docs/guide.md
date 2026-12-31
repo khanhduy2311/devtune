@@ -102,9 +102,21 @@ Trong **Tùy chỉnh**, bạn có thể đổi tên, ảnh đại diện, màu, 
 
 Với nhạc mẫu và tệp trên máy, [sóng âm](../src/wave.ts) phản hồi theo tín hiệu qua Web Audio. [Danh mục nhạc mẫu](../src/demo.json) lưu sẵn biên độ RMS theo từng đoạn. Với YouTube, sóng là hoạt ảnh minh họa. Vị trí phát và thao tác tua vẫn theo thời gian của video. Có thể tắt chuyển động trong ứng dụng hoặc chọn giảm chuyển động trong hệ điều hành.
 
+## Pixel Pet
+
+Bấm vào thú cưng trên thanh phát hoặc mái nhà. Nếu đã ẩn cả hai, mở **Cài đặt → Pixel Pet** hoặc gõ `pet` trong [Music Terminal](#music-terminal). Cả 12 thú cưng và 18 phụ kiện đều miễn phí từ lần mở đầu tiên, kể cả khi chưa đăng nhập.
+
+- **Thú cưng** cho phép đặt tên và chọn một trong tám màu có sẵn hoặc dùng ống nhỏ giọt để chọn màu tùy ý. Khi đổi thú cưng, mỗi con vẫn giữ tên, màu và bộ đồ của mình.
+- **Phụ kiện** cho phép phối cùng lúc một món trên đầu, một món trên mặt và một món quanh cổ. Bấm lại món đang đeo để tháo. Thử **Phối ngẫu nhiên** rồi bấm **Hoàn tác** nếu thích bộ trước hơn.
+- **Cài đặt** cho phép chỉnh kích thước, chuyển động, chế độ ngủ và hiệu ứng nốt nhạc. Bạn có thể bật riêng thanh phát và mái nhà. Mái nhà xuất hiện trên các hình nền thành phố. Chuyển động tuân theo lựa chọn giảm chuyển động của hệ điều hành và cài đặt hiệu ứng trong Theme Studio.
+
+Chạm vào hình xem trước để vuốt ve thú cưng. **Thử nhảy** và **Thử ngủ** chỉ thay đổi hình xem trước, nhạc đang nghe vẫn phát bình thường.
+
+DevTune tự lưu Pixel Pet theo từng tài khoản trong trình duyệt hiện tại. Chế độ khách có thiết lập riêng. Để chuyển thú cưng sang thiết bị khác, hãy [sao lưu SQLite](#sao-lưu-sqlite) rồi chọn **Dùng tên, giao diện và Pixel Pet trong tệp** khi khôi phục. Các bản sao cũ vẫn giữ tên, màu và phụ kiện của mèo.
+
 ## Đồng bộ thiết bị
 
-Nếu đã đăng nhập, dùng cùng tài khoản Google trên thiết bị kia. Thư viện DevTune tự đồng bộ. Pixel Pet lưu riêng trên mỗi thiết bị. Mèo chuyển động khi nghe nhạc, chỉ thời gian phát nhạc mẫu và tệp âm thanh trên máy mới được tính để mở phụ kiện.
+Nếu đã đăng nhập, dùng cùng tài khoản Google trên thiết bị kia. Thư viện DevTune tự đồng bộ. [Pixel Pet](#pixel-pet) lưu riêng trên mỗi thiết bị.
 
 Nếu dùng tài khoản khách, hãy ghép hai thiết bị bằng mã.
 
