@@ -178,6 +178,8 @@ function App() {
     [sort, setSort] = useState(0);
   const search = useRef<TerminalHandle>(null),
     scroll = useRef<HTMLElement>(null);
+  const focusButton = useRef<HTMLButtonElement>(null);
+  const wasInDesk = useRef(desk);
   const files = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
   const [compact, setCompact] = useState(
@@ -242,6 +244,11 @@ function App() {
   const { room, toggle: toggleRoom } = useRoom();
   useLayoutEffect(() => {
     scroll.current?.scrollTo(0, 0);
+    // Restore during the transition. A later animation frame can steal focus
+    // from a search the listener has already opened with Ctrl+K.
+    if (wasInDesk.current && !desk)
+      focusButton.current?.focus({ preventScroll: true });
+    wasInDesk.current = desk;
   }, [room, desk]);
   function close() {
     show("");
@@ -256,11 +263,6 @@ function App() {
     setDesk(false);
     if (document.fullscreenElement)
       void document.exitFullscreen().catch(() => {});
-    requestAnimationFrame(() =>
-      document
-        .querySelector<HTMLButtonElement>(".focus-open")
-        ?.focus({ preventScroll: true }),
-    );
   }
   function navigate(id: string) {
     if (desk) exitDesk();
@@ -747,6 +749,7 @@ function App() {
                   </button>
                   <button
                     type="button"
+                    ref={focusButton}
                     className="circle focus-open"
                     title="Mở phòng tập trung"
                     aria-label="Focus Mode"

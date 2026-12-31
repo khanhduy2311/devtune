@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   Check,
@@ -147,7 +147,7 @@ export default function Workspace({
   const songPlan = usePlayer((p) => p.focus);
   const input = useRef<HTMLInputElement>(null);
   const leave = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     leave.current?.focus({ preventScroll: true });
     const onFull = () => updateFull(!!document.fullscreenElement);
     document.addEventListener("fullscreenchange", onFull);
