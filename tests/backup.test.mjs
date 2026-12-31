@@ -274,3 +274,21 @@ test("account cloud snapshots are compressed, encrypted SQLite, and v1 JSON rema
   assert.deepEqual(await vault.open(await vault.seal(source)), source);
   await assert.rejects((await unlock(newCode())).open(box), /xác minh/);
 });
+
+test("cloud SQLite round-trips the optional book but ordinary music backups exclude it", () => {
+  const desk = {
+    board: {
+      tasks: [{ id: "dev1", text: "Fix tối nay", done: false }],
+      selected: "dev1",
+    },
+    note: "Viết #1\n✓ ✨",
+  };
+  const user = { ...library(), desk };
+  const normal = snapshot(user);
+  assert.equal(normal.desk, undefined);
+  const cloud = { ...normal, desk };
+  const restored = readDatabase(SQL, writeDatabase(SQL, { library: cloud }));
+  assert.deepEqual(restored.library, cloud);
+  const local = readDatabase(SQL, writeDatabase(SQL, { library: normal }));
+  assert.equal(local.library.desk, undefined);
+});

@@ -34,3 +34,43 @@
     padding: 0 8px;
   }
 }
+
+.dt-return {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
+.dt-sound-stop {
+  padding: 0;
+  width: 32px;
+}
+@media (max-width: 540px) {
+  .dt-return {
+    gap: 2px;
+  }
+  .dt-return .dt-badge-open {
+    padding-inline: 6px;
+  }
+  .dt-return:has(.dt-sound-stop) button + button svg {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .top:has(.sleep-badge):has(.dt-return) .search input {
+    text-overflow: ellipsis;
+  }
+  .top:has(.dt-return) .sleep-badge {
+    font-size: 11px;
+    gap: 3px;
+    padding-inline: 6px;
+  }
+  .top:has(.dt-return) .sleep-badge svg:first-child {
+    display: none;
+  }
+  .top:has(.sleep-badge):has(.dt-return) .search:not(:focus-within) {
+    gap: 5px;
+    padding-inline: 7px;
+  }
+}

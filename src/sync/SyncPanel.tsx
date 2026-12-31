@@ -108,7 +108,7 @@ function PairingCard() {
       </Suspense>
       <p>
         Quét bằng camera máy thứ hai và xác nhận ghép. Giữ kín mã này vì ai có
-        mã cũng có thể xem, sửa và xóa thư viện đồng bộ.
+        mã cũng có thể xem, sửa và xóa thư viện cùng sổ tay đã đồng bộ.
       </p>
       <button type="button" className="sync-secondary" onClick={copy}>
         {copied ? <Check size={16} /> : <Copy size={16} />}
@@ -192,7 +192,8 @@ export function SyncPanel({
             Đăng nhập cùng tài khoản Google trên thiết bị khác để dùng lại
             playlist DevTune, bộ lọc, nhãn bài hát, bài yêu thích, lượt lặp và
             giao diện. Tệp nhạc, lịch sử, thống kê và phòng pet được lưu riêng
-            trên từng máy.
+            trên từng máy. Để dùng chung ghi chú và việc, bật Đồng bộ sổ tay
+            trong Focus trên từng thiết bị.
           </p>
           <p>
             Thư viện được nén và mã hóa dưới dạng SQLite. Khi liên kết YouTube,
@@ -332,7 +333,9 @@ export function SyncPanel({
             <p>
               Đồng bộ playlist, bộ lọc, nhãn bài hát, link YouTube, mục yêu
               thích, lượt lặp và giao diện. Tệp nhạc, âm lượng, lịch sử, thống
-              kê và phòng pet ở lại trên máy này.
+              kê và phòng pet ở lại trên máy này. Chỉ gộp ghi chú và việc khi
+              bạn bật Đồng bộ sổ tay trong Focus. Người có mã có thể đọc nội
+              dung đã gửi.
             </p>
             {!invitation && (
               <>

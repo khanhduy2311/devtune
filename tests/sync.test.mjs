@@ -5,6 +5,7 @@ import album from "../src/test-playlist.json" with { type: "json" };
 import {
   snapshot,
   materialize,
+  mergeBook,
   merge,
   validate,
 } from "../src/sync/snapshot.ts";
@@ -210,4 +211,76 @@ test("API rejects missing authorization, cross-site requests and unsafe mutation
   assert.equal(await call({ action: "delete", version: "*" }), 400);
   assert.equal(await call({ action: "create", box: "a".repeat(395000) }), 413);
   assert.equal(await call({ action: "create", box: "{}" }), 400);
+});
+
+const task = (id, text = id, done = false) => ({ id, text, done });
+const book = (note, tasks = [], selected = "") => ({
+  board: { tasks, selected },
+  note,
+});
+test("a device without desk sharing can update likes without erasing a shared book", () => {
+  const bare = snapshot(device());
+  const cloud = { ...bare, desk: book("ghi chú", [task("t")]) };
+  const ours = { ...bare, likes: [] };
+  const merged = merge(cloud, ours, cloud);
+  assert.equal(merged.desk.note, "ghi chú");
+  assert.deepEqual(merged.likes, []);
+  assert.deepEqual(merge(cloud, cloud, bare), cloud);
+  assert.deepEqual(merge(bare, bare, cloud, true), cloud);
+});
+test("book uses field-level merges, keeps an edit over a deletion and follows pin changes", () => {
+  const old = book("Notes", [task("a"), task("b"), task("c")], "a");
+  const first = book(
+    "Notes",
+    [task("a", "today"), task("b", "fix"), task("d")],
+    "d",
+  );
+  const second = book("New", [task("a", "a", true), task("c"), task("e")]);
+  const result = mergeBook(old, first, second);
+  assert.deepEqual(result.board.tasks.map((t) => t.id).sort(), [
+    "a",
+    "b",
+    "d",
+    "e",
+  ]);
+  assert.deepEqual(
+    result.board.tasks.find((t) => t.id === "a"),
+    task("a", "today", true),
+  );
+  assert.equal(result.note, "New");
+  assert.equal(result.board.selected, "d");
+  assert.equal(mergeBook(old, book(""), old).note, "");
+});
+test("initial opt-in and simultaneous note edits keep both texts without accumulating copies", () => {
+  const a = book("Ý tưởng X", [task("x")]),
+    b = book("Ý tưởng Y", [task("y")]);
+  const merged = mergeBook(undefined, a, b, true);
+  assert.equal(merged.board.tasks.length, 2);
+  assert.ok(merged.note.includes(a.note) && merged.note.includes(b.note));
+  assert.equal(mergeBook(book("A"), b, a).note, merged.note);
+  assert.equal(mergeBook(undefined, merged, b).note, merged.note);
+  assert.deepEqual(mergeBook(undefined, book(""), b, true), b);
+  assert.deepEqual(mergeBook(undefined, undefined, b), b);
+});
+test("invalid or oversized books never silently truncate data", () => {
+  const wrap = (desk) => validate({ ...snapshot(device()), desk });
+  assert.throws(() => wrap(book("n", [task("a"), task("a")])));
+  assert.throws(() => wrap(book("n", [task("a", "x".repeat(221))])));
+  assert.throws(() => wrap(book("n", [task("a")], "lost")));
+  assert.throws(() => wrap(book("x".repeat(60001))));
+  assert.throws(() =>
+    mergeBook(undefined, book("n".repeat(34000)), book("m".repeat(28000))),
+  );
+  assert.throws(() =>
+    mergeBook(
+      undefined,
+      book(
+        "",
+        Array.from({ length: 300 }, (_, i) => task(String(i))),
+      ),
+      book("", [task("x")]),
+    ),
+  );
+  const clean = wrap({ ...book("hi"), journal: "private", progress: 123 });
+  assert.deepEqual(clean.desk, book("hi"));
 });

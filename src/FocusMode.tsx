@@ -21,6 +21,7 @@ import {
 } from "./focus";
 import { useLib, usePlayer, lib } from "./store";
 import { runFocus, endFocus, toggle } from "./playback";
+import { countingUp, clockMinutes } from "./desk/timer";
 import { storageKey } from "./account/session";
 import { timerAction, useDeskClock } from "./desk/state";
 import { Cover, Modal } from "./ui";
@@ -75,8 +76,8 @@ export function FocusDialog({
   const timer = useDeskClock((s) => s.timer);
   const [duration, setDuration] = useState(() =>
     String(
-      timer.status === "idle"
-        ? timer.settings[timer.phase]
+      timer.status === "idle" || countingUp(timer)
+        ? clockMinutes(timer)
         : Math.ceil(useDeskClock.getState().seconds / 60),
     ),
   );
@@ -108,11 +109,7 @@ export function FocusDialog({
     } catch {
       /* Optional */
     }
-    if (
-      withClock &&
-      timer.status === "idle" &&
-      timer.settings[timer.phase] === minutes
-    )
+    if (withClock && timer.status === "idle" && clockMinutes(timer) === minutes)
       timerAction({ type: "start" });
     close();
   }
@@ -202,17 +199,16 @@ export function FocusDialog({
               />
               Tối đa 2 lượt/bài
             </label>
-            {timer.status === "idle" &&
-              timer.settings[timer.phase] === minutes && (
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={withClock}
-                    onChange={(e) => together(e.currentTarget.checked)}
-                  />
-                  Bắt đầu đồng hồ cùng nhạc
-                </label>
-              )}
+            {timer.status === "idle" && clockMinutes(timer) === minutes && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={withClock}
+                  onChange={(e) => together(e.currentTarget.checked)}
+                />
+                Bắt đầu đồng hồ cùng nhạc
+              </label>
+            )}
           </div>
         </div>
         {ok ? (

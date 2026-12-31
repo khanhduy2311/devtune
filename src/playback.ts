@@ -1,3 +1,4 @@
+import { stopAmbience } from "./desk/ambience";
 import { loadApi, readVideoInfo } from "./youtube";
 import { afterEnd, getIds, nextAvailable, shuffle } from "./model";
 import {
@@ -723,6 +724,7 @@ function checkSleep() {
   if (!until || Date.now() < until) return;
   clearTimeout(sleepTimer);
   patch({ sleepUntil: undefined });
+  stopAmbience();
   pendingPlay = false;
   clearTimeout(timeout);
   if (state().waiting) requestVideo?.();

@@ -103,6 +103,8 @@ import {
   makeStatic,
 } from "./SmartPlaylist";
 import { BackupPanel } from "./backup/BackupPanel";
+import { useMini } from "./desk/miniState";
+import { hideTool } from "./desk/tools";
 import { DeskStatus } from "./desk/DeskStatus";
 import { FloatingPlayer } from "./FloatingPlayer";
 import { WaveOptions } from "./Waveform";
@@ -148,11 +150,13 @@ const shortcuts = [
   ["Đóng cửa sổ", "Esc"],
 ];
 const Workspace = lazy(() => import("./desk/Workspace"));
+const MiniFocus = lazy(() => import("./desk/MiniFocus"));
 const PetUniverse = lazy(() =>
   import("./PetUniverse").then((m) => ({ default: m.PetUniverse })),
 );
 
 function App() {
+  const mini = useMini((s) => s.open);
   const catalog = useCatalog((c) => c.data);
   useEffect(() => {
     if (account?.youtube) void refreshCatalog();
@@ -260,6 +264,7 @@ function App() {
     setDesk(true);
   }
   function exitDesk() {
+    hideTool();
     setDesk(false);
     if (document.fullscreenElement)
       void document.exitFullscreen().catch(() => {});
@@ -660,6 +665,7 @@ function App() {
                     title={title}
                     hasMusic={!!ids.length}
                     openMusic={() => open("focus")}
+                    openSync={() => open("sync")}
                     openPet={() => open("pet")}
                   />
                 </Suspense>
@@ -1085,6 +1091,11 @@ function App() {
           </div>
         </article>
       </main>
+      {mini && (
+        <Suspense fallback={null}>
+          <MiniFocus />
+        </Suspense>
+      )}
       <Player
         queue={() => open("queue")}
         room={room || desk}

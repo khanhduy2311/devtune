@@ -80,6 +80,7 @@ export function writeDatabase(
       d.likes.map((id, i) => [i + 1, id]),
     );
     insert(db, "settings", [["preferences", JSON.stringify(d.preferences)]]);
+    if (d.desk) insert(db, "settings", [["desk", JSON.stringify(d.desk)]]);
     const rules = d.lists.filter((p) => p.smart).map((p) => [p.id, p.smart]);
     const labels = d.tracks
       .filter((t) => t.genre || t.mood)
@@ -191,7 +192,7 @@ export function readDatabase(SQL: SqlJsStatic, file: Uint8Array): Backup {
       (r) => r[0],
     );
     const settings = new Map(
-      read("SELECT name,value FROM settings LIMIT 4").map(([k, v]) => [
+      read("SELECT name,value FROM settings LIMIT 5").map(([k, v]) => [
         k,
         String(v),
       ]),
@@ -199,10 +200,14 @@ export function readDatabase(SQL: SqlJsStatic, file: Uint8Array): Backup {
     if (
       !settings.has("preferences") ||
       [...settings.keys()].some(
-        (k) => k !== "preferences" && k !== "pet" && k !== "filters",
+        (k) =>
+          k !== "preferences" && k !== "pet" && k !== "filters" && k !== "desk",
       )
     )
       throw bad();
+    const desk = settings.has("desk")
+      ? JSON.parse(settings.get("desk")!)
+      : undefined;
     const preferences = JSON.parse(settings.get("preferences") ?? "null");
     const pet = readPet(JSON.parse(settings.get("pet") ?? "null"));
     if (settings.has("filters")) {
@@ -228,7 +233,7 @@ export function readDatabase(SQL: SqlJsStatic, file: Uint8Array): Backup {
       }
     }
     return {
-      library: validate({ v: 1, tracks, lists, likes, preferences }),
+      library: validate({ v: 1, tracks, lists, likes, preferences, desk }),
       pet,
     };
   } catch {

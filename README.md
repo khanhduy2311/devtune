@@ -38,7 +38,17 @@ Chọn **Tạo playlist** rồi dán các link YouTube, mỗi link một dòng. 
 
 Mặc định mỗi phiên dài **25 phút**. Bấm vào đồng hồ để đổi thời lượng, bật chuông hoặc cho chạy liền bốn phiên xen kẽ giờ nghỉ. Chọn **Xếp nhạc** nếu muốn nghe một danh sách vừa với khoảng thời gian còn lại.
 
-Sổ tay tự lưu trên trình duyệt theo từng tài khoản. Nút tải xuống trong **Ghi chú** lưu cả ghi chú lẫn danh sách việc vào một tệp Markdown. [Cách dùng Focus](docs/guide.md#focus-mode)
+Chưa biết cần bao lâu để sửa xong một lỗi? Chọn **Flowtime** để đếm từ 0. Khi bấm **Xong**, DevTune trừ thời gian đã tạm dừng rồi gợi ý một khoảng nghỉ. **Mini Focus** giữ đồng hồ, việc đang làm và nút phát nhạc trong một cửa sổ nhỏ.
+
+<p align="center">
+  <img src="docs/ambient-mixer.png" width="30%" alt="Ba kênh tiếng mưa, bàn phím và lò sưởi cùng phát">
+  <img src="docs/focus-analytics.png" width="34%" alt="Bản đồ 365 ngày và thống kê Pomodoro, Flowtime với dữ liệu minh họa">
+  <img src="docs/pixel-garden.png" width="32%" alt="Pet đi giữa năm chậu cây đã trưởng thành trong Pixel Garden">
+</p>
+
+Gõ `mode coding` ở Music Terminal để mở bàn làm việc buổi tối, hoặc tự phối năm âm nền rồi lưu cả phòng bằng `workspace save midnight`. Mỗi phiên hoàn tất giúp cả vườn lớn thêm một bước.
+
+Ghi chú và việc tự lưu theo tài khoản trên máy. Để dùng chung sổ tay, bật **Focus → Đồng bộ → Bật đồng bộ sổ tay** trên từng thiết bị. Nhật ký ngày có tệp Markdown riêng. [Hướng dẫn Focus](docs/guide.md#focus-mode)
 
 ## Xếp nhạc cho 25 phút
 
@@ -124,3 +134,5 @@ Mở [127.0.0.1:5217](http://127.0.0.1:5217/). Trên Windows, bạn cũng có th
 Tám bản nhạc mẫu lấy từ [Open Lo-Fi của btahir](https://github.com/btahir/open-lofi) theo [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Video YouTube chạy qua [IFrame Player API](https://developers.google.com/youtube/iframe_api_reference).
 
 [Cảnh thành phố](src/city.ts) được vẽ bằng Canvas. [Thú cưng](src/PetSprite.tsx) và [phụ kiện](src/PetGear.tsx) dùng SVG trên lưới 40 × 40. [Ảnh bìa tĩnh và góc học tập trong Focus](docs/artwork.md) được tạo bằng ImageGen.
+
+[Pixel Garden](src/desk/landscape.ts) kết hợp Canvas với [cây vẽ bằng SVG](src/desk/Plant.tsx). Năm [âm nền](public/ambience) được tạo bằng Sound, cân âm lượng và nối vòng để phát trong trình duyệt.

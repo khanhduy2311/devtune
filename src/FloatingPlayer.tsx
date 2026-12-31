@@ -19,9 +19,9 @@ import "./float.css";
 type PiP = {
   requestWindow: (o: { width: number; height: number }) => Promise<Window>;
 };
-const pip = (window as Window & { documentPictureInPicture?: PiP })
+export const pip = (window as Window & { documentPictureInPicture?: PiP })
   .documentPictureInPicture;
-function copyStyles(target: Document) {
+export function copyStyles(target: Document) {
   for (const sheet of Array.from(document.styleSheets)) {
     try {
       const rules = Array.from(sheet.cssRules)

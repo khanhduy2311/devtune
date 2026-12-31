@@ -1,3 +1,10 @@
+import {
+  currentBook,
+  receiveBook,
+  shareBook,
+  useBoard,
+  useSharing,
+} from "../desk/state";
 import { create } from "zustand";
 import { account, storageKey } from "../account/session";
 import { database } from "../backup/database";
@@ -9,6 +16,7 @@ import {
   equal,
   materialize,
   merge,
+  mergeBook,
   snapshot,
   validate,
   type Snapshot,
@@ -58,6 +66,8 @@ function restore(): Session | undefined {
   }
 }
 let session = restore();
+// A lost, cleared or replaced pairing must not opt a different library in.
+if (!session && useSharing.getState().enabled) shareBook(false);
 let applying = false,
   scheduled: number | undefined,
   epoch = 0;
@@ -140,9 +150,48 @@ async function request(
   }
 }
 
+function sharing() {
+  return !!session && useSharing.getState().enabled;
+}
+// Disabled devices only forward the last acknowledged book, never local notes.
+function capture(l = lib()): Snapshot {
+  const library = snapshot(l);
+  const desk = sharing() ? currentBook() : session?.base.desk;
+  return desk ? { ...library, desk } : library;
+}
+export function toggleBookSync(enabled: boolean) {
+  if (!session || useSync.getState().busy || enabled === sharing()) return;
+  try {
+    if (enabled) {
+      // First activation on this browser: union both pre-existing notebooks.
+      const combined = mergeBook(
+        undefined,
+        currentBook(),
+        session.base.desk,
+        true,
+      );
+      if (combined) receiveBook(combined);
+    }
+    shareBook(enabled);
+    const dirty = !equal(capture(), session.base);
+    status({ dirty, error: "" });
+    if (enabled || dirty) void syncNow();
+  } catch (err) {
+    status({ error: err instanceof Error ? err.message : failure });
+  }
+}
 function apply(data: Snapshot) {
   const old = lib();
-  if (equal(snapshot(old), data)) return;
+  const { desk, ...library } = data;
+  if (desk && sharing()) {
+    applying = true;
+    try {
+      receiveBook(desk);
+    } finally {
+      applying = false;
+    }
+  }
+  if (equal(snapshot(old), library)) return;
   let next = materialize(old, data);
   const p = state(),
     lost = p.current && !next.tracks[p.current];
@@ -207,7 +256,7 @@ function accept(
 ) {
   // User edits can continue while the write is in flight. Rebase them on the
   // acknowledged snapshot, then push the remaining difference on the next pass.
-  const current = snapshot(lib());
+  const current = capture();
   const updated = merge(captured, current, cloud);
   apply(updated);
   session = { code, version, base: cloud, checked: Date.now() };
@@ -222,7 +271,7 @@ function accept(
   } catch {
     error = noSpace;
   }
-  const dirty = !equal(snapshot(lib()), cloud);
+  const dirty = !equal(capture(), cloud);
   status({
     linked: true,
     dirty,
@@ -257,7 +306,7 @@ async function run(task: (valid: () => boolean) => Promise<void>) {
 export function createSync() {
   if (session || account) return;
   return run(async (valid) => {
-    const data = snapshot(lib()),
+    const data = capture(),
       code = newCode(),
       vault = await unlock(code);
     if (!valid()) return;
@@ -273,7 +322,7 @@ export function joinSync(input: string) {
     const result = await request(vault, "read");
     const remote = await openSnapshot(vault, result.box);
     if (!valid()) return;
-    const local = snapshot(lib());
+    const local = capture();
     // Starter records absent from the server should not be reinstalled just
     // because a previously unused browser is joining the collection.
     const combined = merge(snapshot(starter), local, remote, true);
@@ -289,7 +338,7 @@ export function joinSync(input: string) {
 function connectAccount(code: string) {
   return run(async (valid) => {
     const vault = await unlock(code);
-    const local = snapshot(lib());
+    const local = capture();
     const read = () => request(vault, "read");
     let result;
     try {
@@ -314,7 +363,7 @@ function connectAccount(code: string) {
     if (!valid()) return;
     const cloud = await openSnapshot(vault, result.box);
     if (!valid()) return;
-    const combined = merge(snapshot(starter), snapshot(lib()), cloud, true);
+    const combined = merge(snapshot(starter), capture(), cloud, true);
     apply(combined);
     accept(code, result.version, cloud, cloud);
   });
@@ -331,13 +380,13 @@ export function syncNow() {
     for (let attempt = 0; attempt < 3 && valid(); attempt++) {
       // Fast path for a local change. If another device wrote in the
       // meantime, read its version and reconcile before the next attempt.
-      if (attempt || equal(snapshot(lib()), base)) {
+      if (attempt || equal(capture(), base)) {
         const result = await request(vault, "read", version);
         cloud = result.unchanged ? base : await openSnapshot(vault, result.box);
         tag = result.version;
       }
       if (!valid()) return;
-      const local = snapshot(lib()),
+      const local = capture(),
         next = merge(base, local, cloud);
       if (equal(next, cloud)) {
         accept(code, tag, cloud, local);
@@ -357,6 +406,7 @@ export function syncNow() {
 function reset(next?: Session) {
   clearTimeout(scheduled);
   epoch++;
+  if (!next || session?.code !== next.code) shareBook(false);
   session = next;
   status({
     linked: !!next,
@@ -402,6 +452,16 @@ const fields: (keyof Library)[] = [
   "animated",
 ];
 export function watchSync() {
+  const unsubscribeBook = useBoard.subscribe((value, old) => {
+    if (
+      applying ||
+      !sharing() ||
+      (value.note === old.note && value.board === old.board)
+    )
+      return;
+    if (!useSync.getState().dirty) status({ dirty: true });
+    if (!useSync.getState().missing) schedule();
+  });
   const unsubscribe = useLib.subscribe((data, old) => {
     if (
       applying ||
@@ -410,7 +470,7 @@ export function watchSync() {
     )
       return;
     try {
-      const dirty = !equal(snapshot(data), session.base);
+      const dirty = !equal(capture(data), session.base);
       status({ dirty });
       if (!useSync.getState().missing && dirty) schedule();
     } catch {
@@ -446,11 +506,10 @@ export function watchSync() {
     )
       return;
     try {
-      const local = snapshot(lib());
       const data =
         session?.code === next.code
-          ? merge(session.base, local, next.base)
-          : merge(snapshot(starter), local, next.base, true);
+          ? merge(session.base, capture(), next.base)
+          : merge(snapshot(starter), snapshot(lib()), next.base, true);
       reset(next);
       apply(data);
       if (!equal(data, next.base)) {
@@ -466,12 +525,13 @@ export function watchSync() {
   document.addEventListener("visibilitychange", check);
   window.addEventListener("storage", storage);
   const timer = window.setInterval(check, 1800000);
-  if (session && !equal(snapshot(lib()), session.base)) {
+  if (session && !equal(capture(), session.base)) {
     status({ dirty: true });
     void syncNow();
   } else if (session || account) check();
   return () => {
     unsubscribe();
+    unsubscribeBook();
     window.clearTimeout(scheduled);
     window.clearInterval(timer);
     window.removeEventListener("online", online);

@@ -1,3 +1,4 @@
+import { maxTasks, maxNote, readBoard, type Board } from "../desk/board.ts";
 import demo from "../demo.json" with { type: "json" };
 import { maxGlass, isHex, palettes } from "../theme.ts";
 import { restoreBrowsing } from "../account/library.ts";
@@ -25,12 +26,14 @@ type Preferences = Pick<
   | "mono"
   | "animated"
 >;
+export type Book = { board: Board; note: string };
 export type Snapshot = {
   v: 1;
   tracks: SharedTrack[];
   lists: List[];
   likes: string[];
   preferences: Preferences;
+  desk?: Book;
 };
 const bundled = new Map(demo.map((item) => [item.id, item]));
 const builtIns = ["library", "history", "likes"];
@@ -91,6 +94,28 @@ function distinct<T extends { id: string }>(
     return invalid();
   return result;
 }
+function validateBook(value: unknown): Book {
+  const raw = object(value),
+    data = object(raw.board);
+  if (
+    typeof raw.note !== "string" ||
+    raw.note.length > maxNote ||
+    !Array.isArray(data.tasks) ||
+    data.tasks.length > maxTasks
+  )
+    return invalid();
+  const board = readBoard(data);
+  if (
+    board.tasks.length !== data.tasks.length ||
+    board.selected !== data.selected
+  )
+    return invalid();
+  for (const [i, item] of data.tasks.entries()) {
+    const clean = board.tasks[i];
+    if (item.text !== clean.text || item.done !== clean.done) return invalid();
+  }
+  return { board, note: raw.note };
+}
 export function validate(value: unknown): Snapshot {
   const data = object(value);
   if (data.v !== 1) return invalid();
@@ -145,6 +170,7 @@ export function validate(value: unknown): Snapshot {
       mono: option(p.mono, [true, false]),
       animated: option(p.animated, [true, false]),
     },
+    ...(data.desk === undefined ? {} : { desk: validateBook(data.desk) }),
   };
 }
 export function snapshot(l: Library): Snapshot {
@@ -225,6 +251,70 @@ function combine<T extends object>(
   return output;
 }
 
+function records<T extends { id: string }>(
+  old: T[],
+  ours: T[],
+  theirs: T[],
+  reconcile: (b: T | undefined, l: T, r: T) => T,
+  pairing: boolean,
+) {
+  const b = byId(old),
+    l = byId(ours),
+    r = byId(theirs);
+  return orderIds([...b.keys()], [...l.keys()], [...r.keys()], pairing).flatMap(
+    (id) => {
+      const x = b.get(id),
+        a = l.get(id),
+        z = r.get(id);
+      if (a && z) return [reconcile(x, a, z)];
+      const only = (a ?? z)!;
+      return (pairing && z) || !equal(only, x) ? [only] : [];
+    },
+  );
+}
+// A missing desk is a client which has not opted in. It must not clear
+// someone else's book while saving unrelated changes to a playlist.
+export function mergeBook(
+  base: Book | undefined,
+  local: Book | undefined,
+  remote: Book | undefined,
+  pairing = false,
+): Book | undefined {
+  if (!local || !remote) return local ?? remote;
+  if (equal(base, local)) return remote;
+  if (equal(base, remote) || equal(local, remote)) return local;
+  const tasks = records(
+    base?.board.tasks ?? [],
+    local.board.tasks,
+    remote.board.tasks,
+    (b, l, r) => combine(b, l, r, pairing),
+    pairing,
+  );
+  if (tasks.length > maxTasks)
+    throw new Error(
+      "Gộp sổ tay vượt " +
+        maxTasks +
+        " việc. Hãy bớt việc đã xong rồi đồng bộ lại.",
+    );
+  const { selected } = combine(base?.board, local.board, remote.board, pairing);
+  const board = readBoard({ tasks, selected });
+  let note = local.note;
+  if (local.note === (base?.note ?? "")) note = remote.note;
+  else if (remote.note !== (base?.note ?? "") && local.note !== remote.note) {
+    // Never silently discard a simultaneous edit. A user can remove the divider
+    // after reviewing both copies. Retrying the same pair must be idempotent.
+    const marker = "\n\n—— Bản ghi khác ——\n\n";
+    if (!local.note || remote.note.split(marker).includes(local.note))
+      note = remote.note;
+    else if (remote.note && !local.note.split(marker).includes(remote.note))
+      note = [local.note, remote.note].sort().join(marker);
+    if (note.length > maxNote)
+      throw new Error(
+        "Hai bản ghi chú vượt giới hạn khi gộp. Hãy tải bản sao, rút gọn ghi chú rồi thử lại.",
+      );
+  }
+  return { board, note };
+}
 // Reconcile against the last successful ETag. A deletion wins over an
 // untouched record. A simultaneous edit keeps the edited copy. On first
 // pairing, this device must not delete anything on an existing account.
@@ -234,33 +324,15 @@ export function merge(
   remote: Snapshot,
   pairing = false,
 ): Snapshot {
-  if (equal(local, base)) return remote;
-  if (!pairing && equal(remote, base)) return local;
-  function records<T extends { id: string }>(
-    old: T[],
-    ours: T[],
-    theirs: T[],
-    reconcile: (b: T | undefined, l: T, r: T) => T,
-  ) {
-    const b = byId(old),
-      l = byId(ours),
-      r = byId(theirs);
-    return orderIds(
-      [...b.keys()],
-      [...l.keys()],
-      [...r.keys()],
-      pairing,
-    ).flatMap((id) => {
-      const x = b.get(id),
-        a = l.get(id),
-        z = r.get(id);
-      if (a && z) return [reconcile(x, a, z)];
-      const only = (a ?? z)!;
-      return (pairing && z) || !equal(only, x) ? [only] : [];
-    });
-  }
-  const tracks = records(base.tracks, local.tracks, remote.tracks, (b, l, r) =>
-    combine(b, l, r, pairing),
+  if (equal(local, base) && (!local.desk || remote.desk)) return remote;
+  if (!pairing && equal(remote, base) && (!remote.desk || local.desk))
+    return local;
+  const tracks = records(
+    base.tracks,
+    local.tracks,
+    remote.tracks,
+    (b, l, r) => combine(b, l, r, pairing),
+    pairing,
   );
   const valid = new Set(tracks.map((t) => t.id));
   function sequence(before: string[], a: string[], z: string[]) {
@@ -272,15 +344,22 @@ export function merge(
         valid.has(id) && (!b.has(id) || ((pairing || l.has(id)) && r.has(id))),
     );
   }
-  const lists = records(base.lists, local.lists, remote.lists, (b, l, r) => ({
-    ...combine(b, l, r, pairing),
-    ids: sequence(b?.ids ?? [], l.ids, r.ids),
-  })).map((item) => ({ ...item, ids: item.ids.filter((id) => valid.has(id)) }));
+  const lists = records(
+    base.lists,
+    local.lists,
+    remote.lists,
+    (b, l, r) => ({
+      ...combine(b, l, r, pairing),
+      ids: sequence(b?.ids ?? [], l.ids, r.ids),
+    }),
+    pairing,
+  ).map((item) => ({ ...item, ids: item.ids.filter((id) => valid.has(id)) }));
   return validate({
     v: 1,
     tracks,
     lists,
     likes: sequence(base.likes, local.likes, remote.likes),
+    desk: mergeBook(base.desk, local.desk, remote.desk, pairing),
     preferences: combine(
       base.preferences,
       local.preferences,

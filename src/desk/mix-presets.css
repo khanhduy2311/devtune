@@ -1,0 +1,343 @@
+.dt-panel-ambient {
+  --ds-width: 565px;
+}
+.dt-mix-master {
+  background: linear-gradient(125deg, var(--tint), #161726 86%);
+  padding: 19px 19px 13px;
+  border-radius: 17px;
+  border: 1px solid var(--edge);
+}
+.dt-mix-state,
+.dt-mix-volume,
+.dt-mix-layer {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+  --channel: var(--accent);
+}
+.dt-panel .dt-mix-state button {
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+}
+.dt-mix-state b,
+.dt-mix-state small {
+  display: block;
+  white-space: nowrap;
+}
+.dt-mix-state b {
+  font-size: 14px;
+}
+.dt-mix-state canvas {
+  min-width: 0;
+  flex: 1;
+  width: 0;
+  height: 54px;
+  opacity: 0.92;
+}
+.dt-mix-volume {
+  margin-top: 10px;
+}
+.dt-mix-volume svg {
+  margin-inline: 7px;
+  color: var(--accent);
+}
+.dt-panel-ambient output {
+  width: 38px;
+  flex: none;
+  font: 600 13px var(--mono);
+  color: var(--channel);
+  text-align: right;
+}
+.dt-mix-layer {
+  border-bottom: 1px solid #ffffff0e;
+  padding: 10px 4px;
+}
+.dt-mix-layer:last-child {
+  border: 0;
+}
+.dt-mix-layer button {
+  justify-content: flex-start;
+  gap: 11px;
+  width: 153px;
+  font-size: 13.5px;
+  font-weight: 560;
+  white-space: nowrap;
+}
+.dt-mix-layer i {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  color: var(--channel);
+  background: color-mix(in srgb, var(--channel) 12%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--channel) 19%, var(--panel));
+}
+.dt-mix-layer button:hover,
+.dt-mix-layer[data-on="true"] button {
+  color: var(--channel);
+}
+.dt-mix-layer[data-on="true"] i {
+  background: var(--channel);
+  color: #211b2c;
+}
+.dt-mix-layer[data-on="false"] output {
+  color: var(--muted);
+}
+.dt-mix-layer[data-on="false"] .dt-fader {
+  opacity: 0.7;
+}
+.dt-mix-layer .lucide-loader-circle {
+  animation: dt-spin 1s linear infinite;
+}
+@keyframes dt-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+.dt-panel input.dt-fader {
+  appearance: none;
+  cursor: pointer;
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: linear-gradient(
+      to right,
+      var(--channel) 0 var(--level),
+      #ffffff24 var(--level)
+    )
+    50% 50% / 100% 5px no-repeat;
+}
+.dt-panel .dt-fader:focus-visible {
+  outline: 1px solid var(--channel);
+  outline-offset: 3px;
+}
+.dt-fader::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  background: var(--channel);
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--channel) 12%, transparent);
+}
+.dt-fader::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  background: var(--channel);
+  border-radius: 50%;
+  border: 0;
+}
+.dt-panel-presets {
+  --ds-width: 706px;
+}
+.dt-template-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.dt-template {
+  position: relative;
+  isolation: isolate;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  justify-content: flex-end;
+  overflow: hidden;
+  border-radius: 15px;
+  border: 1px solid var(--edge);
+  background: var(--side);
+}
+.dt-template:is(:hover, :focus-visible) {
+  border-color: var(--swatch);
+}
+.dt-template > :is(img, canvas) {
+  object-fit: cover;
+  width: 100%;
+  height: 83px;
+  display: block;
+  image-rendering: pixelated;
+  transition: filter 0.2s;
+}
+.dt-template:hover > :is(img, canvas) {
+  filter: brightness(1.18);
+}
+.dt-template > span {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 11px 13px 13px;
+}
+.dt-template b {
+  font: 670 14px/1.5 var(--mono);
+  color: #fff;
+  letter-spacing: -0.45px;
+}
+.dt-template b:before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: var(--swatch);
+  display: inline-block;
+  margin-right: 7px;
+  border-radius: 2px;
+}
+.dt-panel .dt-template small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+}
+.dt-template small svg {
+  width: 13px;
+  height: 13px;
+  color: var(--swatch);
+}
+.dt-preset-play {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 12.5px;
+}
+.dt-preset-play input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.dt-saved-preset {
+  padding: 10px;
+  border: 1px solid var(--line);
+  background: var(--side);
+  border-radius: 14px;
+}
+.dt-preset-load {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  justify-content: flex-start;
+}
+.dt-preset-load:hover b {
+  color: var(--accent);
+}
+.dt-preset-load :is(img, canvas) {
+  width: 70px;
+  height: 46px;
+  object-fit: cover;
+  border-radius: 7px;
+  image-rendering: pixelated;
+}
+.dt-preset-load span {
+  min-width: 0;
+}
+.dt-preset-load :is(b, small) {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.7;
+}
+.dt-edit-preset {
+  margin-top: 10px;
+}
+.dt-edit-preset span {
+  flex: 1;
+}
+@media (max-width: 620px) {
+  .dt-template-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .dt-template > span {
+    padding: 8px 9px;
+    gap: 2px;
+  }
+  .dt-template b {
+    font-size: 13px;
+  }
+  .dt-panel .dt-template small {
+    font-size: 10.5px;
+    gap: 4px;
+  }
+  .dt-template > :is(img, canvas) {
+    height: 64px;
+  }
+}
+@media (max-width: 500px) {
+  .dt-mix-master {
+    padding: 13px 12px 8px;
+  }
+  .dt-mix-layer button {
+    width: 125px;
+    font-size: 12.5px;
+    gap: 8px;
+  }
+  .dt-mix-layer {
+    padding: 10px 0;
+    gap: 7px;
+  }
+  .dt-mix-layer i {
+    width: 33px;
+    height: 35px;
+    border-radius: 10px;
+  }
+  .dt-mix-volume,
+  .dt-mix-state {
+    gap: 8px;
+  }
+  .dt-mix-volume svg {
+    margin-inline: 3px;
+  }
+  .dt-mix-state b {
+    font-size: 12px;
+  }
+  .dt-panel .dt-mix-state button {
+    width: 39px;
+    height: 39px;
+  }
+  .dt-mix-state canvas {
+    height: 34px;
+  }
+  .dt-panel-ambient output {
+    width: 34px;
+    font-size: 12px;
+  }
+  .dt-preset-load :is(img, canvas) {
+    width: 43px;
+    height: 42px;
+  }
+  .dt-saved-preset .ds-row {
+    gap: 5px;
+  }
+  .dt-saved-preset {
+    padding: 8px;
+  }
+}
+@media (max-width: 380px) {
+  .dt-mix-layer button {
+    width: 112px;
+    font-size: 12px;
+    gap: 6px;
+  }
+  .dt-template b {
+    font-size: 12px;
+  }
+  .dt-template > b:before {
+    display: none;
+  }
+  .dt-panel .dt-template small {
+    font-size: 10px;
+  }
+  .dt-preset-load :is(img, canvas) {
+    display: none;
+  }
+}

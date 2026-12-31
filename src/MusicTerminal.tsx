@@ -1,3 +1,14 @@
+import { showTool } from "./desk/tools";
+import {
+  applyPreset,
+  savePreset,
+  findPreset,
+  usePresets,
+} from "./desk/workspaces";
+import { templates } from "./desk/presets";
+import { ambientCommand, sounds, channels } from "./desk/mix";
+import { resumeAmbience, stopAmbience, setLevel } from "./desk/ambience";
+import { timerAction, useDeskClock } from "./desk/state";
 import {
   useState,
   useRef,
@@ -153,7 +164,20 @@ export function MusicTerminal({
           ["Thành phố neon", "Mưa đêm", "Theo giờ địa phương", "Ảnh tĩnh"][i],
         ),
       );
-    else if (name === "focus") {
+    else if (name === "mode") {
+      for (const t of templates)
+        if (t.mode.startsWith(arg.toLowerCase())) add("mode " + t.mode, t.name);
+      for (const p of usePresets.getState().saved)
+        if (p.name.toLowerCase().includes(arg.toLowerCase()))
+          add("mode " + p.name, "Không gian của bạn");
+    } else if (name === "ambient") {
+      add("ambient", "Mở bộ trộn âm nền");
+      for (const key of sounds)
+        if (key.startsWith(arg.split(" ")[0].toLowerCase()))
+          add("ambient " + key + " 40", channels[key]);
+      add("ambient off", "Tắt âm nền");
+      add("ambient on", "Phát lại âm nền");
+    } else if (name === "focus") {
       add("focus", "Mở phòng tập trung, việc và ghi chú");
       add("focus 25m", "Xếp nhạc cho 25 phút");
       add("focus 50m --no-repeat", "Mỗi bài tối đa một lượt");
@@ -308,6 +332,51 @@ export function MusicTerminal({
         break;
       }
 
+      case "ambient": {
+        const command = ambientCommand(arg);
+        if (!command)
+          return warn("Thử ambient rain 60, ambient on hoặc ambient off.");
+        if (command.type === "open") {
+          showTool("ambient");
+          open("desk");
+        } else if (command.type === "off") stopAmbience();
+        else if (command.type === "on") resumeAmbience();
+        else setLevel(command.key, command.level);
+        break;
+      }
+      case "workspace":
+      case "mode": {
+        if (!arg) {
+          showTool("presets");
+          open("desk");
+          break;
+        }
+        if (name === "workspace" && /^save(?:\s|$)/i.test(arg)) {
+          const error = savePreset(arg.slice(4));
+          if (error) return warn(error);
+          toast("Đã lưu " + arg.slice(4).trim());
+          break;
+        }
+        const preset = findPreset(arg);
+        if (!preset) return warn("Chưa có không gian này. Thử mode coding.");
+        applyPreset(preset);
+        open("desk");
+        break;
+      }
+      case "journal":
+      case "garden":
+      case "stats":
+        showTool(name === "stats" ? "analytics" : name);
+        open("desk");
+        break;
+      case "flowtime": {
+        const t = useDeskClock.getState().timer;
+        if (!t.flow && t.status !== "idle")
+          return warn("Đang có phiên khác. Hãy mở Focus để chuyển chế độ.");
+        if (!t.flow) timerAction({ type: "flow" });
+        open("desk");
+        break;
+      }
       case "studio":
       case "analytics":
       case "smart":

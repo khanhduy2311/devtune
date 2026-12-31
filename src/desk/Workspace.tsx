@@ -9,8 +9,12 @@ import {
   Minimize2,
   PanelRightClose,
   PanelRightOpen,
+  PictureInPicture2,
 } from "lucide-react";
-import { makeCity, roofPosition } from "../city";
+import { cityOptions, ScenePreview } from "./Thumbnail";
+import { toggleMini } from "./MiniFocus";
+import { useMini } from "./miniState";
+import { StudioDock, StudioPanel } from "./Studio";
 import { LiveScene } from "../Wallpaper";
 import { ActivePet } from "../PixelPet";
 import { usePet } from "../petStore";
@@ -22,33 +26,8 @@ import { ClockPanel, DayCount } from "./ClockPanel";
 import { scenes, type Scene } from "./board";
 import { useBoard, changeScene } from "./state";
 import "./workspace.css";
+import "./studio-tools.css";
 
-const cityOptions = {
-  city: { wallpaper: "neon", hour: 21 },
-  rain: { wallpaper: "rain", hour: 23 },
-  dawn: { wallpaper: "auto", hour: 6 },
-  day: { wallpaper: "auto", hour: 10 },
-} as const;
-
-function Thumbnail({ scene }: { scene: Exclude<Scene, "studio"> }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    const ctx = el?.getContext("2d");
-    if (!ctx || !el) return;
-    const { wallpaper, hour } = cityOptions[scene];
-    const paint = makeCity(
-      el.width,
-      el.height,
-      wallpaper,
-      0,
-      hour,
-      roofPosition(el.width, el.height, "wide"),
-    );
-    paint(ctx, 1);
-  }, [scene]);
-  return <canvas width={208} height={108} ref={ref} aria-hidden />;
-}
 function BackgroundPicker({ close }: { close: () => void }) {
   const active = useBoard((s) => s.scene);
   return (
@@ -63,11 +42,7 @@ function BackgroundPicker({ close }: { close: () => void }) {
               close();
             }}
           >
-            {s === "studio" ? (
-              <img src="/focus-studio.webp" alt="" />
-            ) : (
-              <Thumbnail scene={s} />
-            )}
+            <ScenePreview scene={s} />
             <span>
               {scenes[s]}
               {s === active && <Check size={16} />}
@@ -121,6 +96,7 @@ type Props = {
   close: () => void;
   openMusic: () => void;
   openPet: () => void;
+  openSync: () => void;
   title: string;
   hasMusic: boolean;
 };
@@ -138,7 +114,9 @@ export default function Workspace({
   hasMusic,
   openMusic,
   openPet,
+  openSync,
 }: Props) {
+  const mini = useMini();
   const [show, set] = useState(true);
   const [large, expand] = useState(false);
   const [gallery, pick] = useState(false);
@@ -243,6 +221,17 @@ export default function Workspace({
             <ChevronDown size={14} />
           </button>
           <button
+            className="dt-tool dt-mini-toggle"
+            aria-label="Mini Focus"
+            title={mini.open ? "Đóng Mini Focus" : "Mini Focus · Cửa sổ nổi"}
+            onClick={() => void toggleMini()}
+            disabled={mini.busy}
+            data-active={mini.open}
+            aria-pressed={mini.open}
+          >
+            <PictureInPicture2 size={17} />
+          </button>
+          <button
             className="dt-tool"
             title={toggle}
             aria-label={toggle}
@@ -266,7 +255,9 @@ export default function Workspace({
             </button>
           )}
         </div>
+        <StudioDock />
       </header>
+      <StudioPanel openSync={openSync} />
       <ClockPanel add={add} />
       <DeskBoard field={input} large={large} expand={expand} />
       {gallery && <BackgroundPicker close={() => pick(false)} />}

@@ -1,5 +1,8 @@
+import { showTool } from "./tools";
 import { useEffect, useState } from "react";
 import {
+  Infinity as FlowIcon,
+  Square,
   Bell,
   Check,
   Coffee,
@@ -15,6 +18,7 @@ import {
   Target,
 } from "lucide-react";
 import { Modal } from "../ui";
+import { durationText } from "./progress";
 import { goal } from "./board";
 import { useBoard, changeTasks, timerAction, useDeskClock } from "./state";
 import { focusPresets } from "../focus";
@@ -23,7 +27,10 @@ import {
   completedLabel,
   displayTime,
   phases,
-  todayTime,
+  countingUp,
+  clockMinutes,
+  clockName,
+  flowBreak,
   validMinutes,
   defaults,
   maxTime,
@@ -50,7 +57,10 @@ function Settings({ close }: { close: () => void }) {
   };
   const valid = modes.every((m) => validMinutes(settings[m]));
   const reset =
-    valid && t.status !== "idle" && settings[t.phase] !== t.settings[t.phase];
+    valid &&
+    !t.flow &&
+    t.status !== "idle" &&
+    settings[t.phase] !== t.settings[t.phase];
   return (
     <Modal title="Cài đặt đồng hồ" className="dt-clock-settings" close={close}>
       <form
@@ -61,6 +71,9 @@ function Settings({ close }: { close: () => void }) {
           close();
         }}
       >
+        {t.flow && (
+          <p>Flowtime đếm xuôi. Thời lượng bên dưới áp dụng cho Pomodoro.</p>
+        )}
         <div
           className="dt-presets"
           role="group"
@@ -162,14 +175,15 @@ function Settings({ close }: { close: () => void }) {
 export function DayCount() {
   const t = useDeskClock((s) => s.timer);
   return (
-    <div
+    <button
       className="dt-today"
-      title="Chỉ tính những phiên tập trung đã hoàn tất"
+      onClick={() => showTool("analytics")}
+      title="Thống kê các phiên tập trung đã hoàn tất"
     >
       <Flag size={14} />
       <span>Hôm nay</span> <b>{t.count} phiên</b>
-      <i /> <b>{todayTime(t.minutes)}</b>
-    </div>
+      <i /> <b>{durationText(t.progress[t.day]?.seconds ?? t.minutes * 60)}</b>
+    </button>
   );
 }
 function Objective({ add }: { add: () => void }) {
@@ -208,8 +222,13 @@ export function ClockPanel({ add }: { add: () => void }) {
   const { timer: t, seconds } = useDeskClock();
   const [edit, settings] = useState(false);
   const running = t.status === "running";
-  const [switchTo, confirm] = useState<Phase>();
-  const progress = 1 - seconds / (t.settings[t.phase] * 60);
+  const [switchTo, confirm] = useState<Phase | "flow">();
+  const up = countingUp(t);
+  const progress = up
+    ? (seconds % 60) / 60
+    : 1 - seconds / (clockMinutes(t) * 60);
+  const change = (phase: Phase | "flow") =>
+    timerAction(phase === "flow" ? { type: "flow" } : { type: "phase", phase });
   const round = t.phase === "work" ? t.round + 1 : Math.max(1, t.round);
   const label = running
     ? "Tạm dừng"
@@ -218,9 +237,9 @@ export function ClockPanel({ add }: { add: () => void }) {
       : "Bắt đầu";
   useEffect(() => {
     confirm(undefined);
-  }, [t.phase, t.status]);
-  function choose(phase: Phase) {
-    if (phase === t.phase) {
+  }, [t.phase, t.status, t.flow]);
+  function choose(phase: Phase | "flow") {
+    if (phase === (t.flow ? "flow" : t.phase)) {
       confirm(undefined);
       return;
     }
@@ -228,10 +247,10 @@ export function ClockPanel({ add }: { add: () => void }) {
       confirm(phase);
       return;
     }
-    timerAction({ type: "phase", phase });
+    change(phase);
   }
   return (
-    <div className="dt-clock" data-phase={t.phase}>
+    <div className="dt-clock" data-phase={t.phase} data-flow={t.flow}>
       <div className="dt-modes" role="group" aria-label="Chọn chế độ đếm giờ">
         {modes.map((m) => {
           const Icon = icons[m];
@@ -239,7 +258,7 @@ export function ClockPanel({ add }: { add: () => void }) {
             <button
               key={m}
               type="button"
-              aria-pressed={t.phase === m}
+              aria-pressed={!t.flow && t.phase === m}
               title={phases[m] + " · " + t.settings[m] + " phút"}
               onClick={() => choose(m)}
             >
@@ -248,16 +267,29 @@ export function ClockPanel({ add }: { add: () => void }) {
             </button>
           );
         })}
+        <button
+          type="button"
+          aria-pressed={t.flow}
+          title="Flowtime · Đếm từ 0 và gợi ý thời gian nghỉ"
+          onClick={() => choose("flow")}
+        >
+          <FlowIcon size={16} />
+          Flowtime
+        </button>
       </div>
       <div
         className="dt-digits"
+        data-long={seconds >= 6000}
         role="timer"
-        aria-label={phases[t.phase]}
+        aria-label={clockName(t)}
         aria-live="off"
       >
         <button
-          title="Đổi thời lượng"
-          aria-label={"Đổi thời lượng · " + displayTime(seconds)}
+          title={t.flow ? "Cài đặt đồng hồ" : "Đổi thời lượng"}
+          aria-label={
+            (t.flow ? "Cài đặt đồng hồ · " : "Đổi thời lượng · ") +
+            displayTime(seconds)
+          }
           onClick={() => settings(true)}
         >
           {displayTime(seconds)}
@@ -287,14 +319,27 @@ export function ClockPanel({ add }: { add: () => void }) {
           )}
           {label}
         </button>
-        <button
-          className="dt-small"
-          title="Bỏ qua phiên"
-          aria-label="Bỏ qua phiên"
-          onClick={() => timerAction({ type: "skip" })}
-        >
-          <SkipForward size={17} />
-        </button>
+        {up ? (
+          <button
+            className="dt-small dt-finish"
+            title="Kết thúc Flowtime"
+            aria-label="Kết thúc Flowtime"
+            disabled={!seconds}
+            onClick={() => timerAction({ type: "finish" })}
+          >
+            <Square size={14} fill="currentColor" />
+            <span>Xong</span>
+          </button>
+        ) : (
+          <button
+            className="dt-small"
+            title="Bỏ qua phiên"
+            aria-label="Bỏ qua phiên"
+            onClick={() => timerAction({ type: "skip" })}
+          >
+            <SkipForward size={17} />
+          </button>
+        )}
         <button
           className="dt-small dt-config"
           title="Cài đặt đồng hồ"
@@ -308,18 +353,30 @@ export function ClockPanel({ add }: { add: () => void }) {
         {switchTo ? (
           <div className="dt-confirm">
             <span>
-              Đặt lại và chuyển sang {phases[switchTo].toLowerCase()}?
+              Đặt lại và chuyển sang{" "}
+              {switchTo === "flow"
+                ? "Flowtime"
+                : phases[switchTo].toLowerCase()}
+              ?
             </span>
             <button onClick={() => confirm(undefined)}>Hủy</button>
             <button
               onClick={() => {
-                timerAction({ type: "phase", phase: switchTo });
+                change(switchTo);
                 confirm(undefined);
               }}
             >
               Chuyển
             </button>
           </div>
+        ) : t.flow ? (
+          <span>
+            {up
+              ? t.status === "idle"
+                ? "Đếm từ 0 · Bấm Xong để ghi nhận phiên"
+                : "Đếm xuôi · Gợi ý nghỉ " + flowBreak(seconds) + " phút"
+              : "Đã lưu phiên · Nghỉ " + t.flowRest + " phút"}
+          </span>
         ) : t.completed ? (
           <div className="dt-ended">
             <Check size={16} />

@@ -786,6 +786,16 @@
 .dt-saved svg {
   color: #93e7cb;
 }
+.dt-saved .dt-book-state {
+  gap: 6px;
+  font: inherit;
+}
+.dt-saved .dt-book-state:hover {
+  color: white;
+}
+.dt-saved .lucide-cloud-off {
+  color: #ffcaac;
+}
 .dt-saved small {
   font: 500 11px var(--mono);
 }

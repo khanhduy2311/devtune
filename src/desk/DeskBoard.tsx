@@ -4,6 +4,7 @@ import {
   ArrowUp,
   Check,
   CheckCheck,
+  Cloud,
   CloudOff,
   CornerDownLeft,
   Download,
@@ -25,7 +26,16 @@ import {
   maxTasks,
   type Task,
 } from "./board";
-import { useBoard, changeTasks, changeNote, useDeskWarning } from "./state";
+import {
+  useBoard,
+  changeTasks,
+  changeNote,
+  useDeskWarning,
+  useSharing,
+} from "./state";
+import { useSync } from "../sync/client";
+import { showTool } from "./tools";
+import { downloadText } from "./download";
 import { dayKey } from "../listening";
 import { toast } from "../store";
 
@@ -33,15 +43,7 @@ type Field = RefObject<HTMLInputElement | null>;
 function download() {
   const { note, board } = useBoard.getState();
   const day = dayKey();
-  const data = new Blob([boardText(board, note, day)], {
-    type: "text/markdown;charset=utf-8",
-  });
-  const url = URL.createObjectURL(data);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "devtune-focus-" + day + ".md";
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  downloadText("devtune-focus-" + day + ".md", boardText(board, note, day));
 }
 
 function TaskRow({
@@ -288,6 +290,8 @@ function Note({ large, expand }: { large: boolean; expand: () => void }) {
   const tasks = useBoard((s) => s.board.tasks.length);
   const [typing, write] = useState(false);
   const failed = useDeskWarning((s) => s.failed);
+  const shared = useSharing((s) => s.enabled);
+  const { linked, busy, dirty, error } = useSync();
   const ref = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     if (!typing) return;
@@ -350,6 +354,21 @@ function Note({ large, expand }: { large: boolean; expand: () => void }) {
             <CloudOff size={14} />
             Chỉ lưu trong tab này. Hãy tải bản sao.
           </span>
+        ) : linked && shared ? (
+          <button
+            onClick={() => showTool("sync")}
+            className="dt-book-state"
+            title={error || "Đồng bộ sổ tay"}
+          >
+            {error ? <CloudOff size={14} /> : <Cloud size={14} />}
+            {busy
+              ? "Đang đồng bộ…"
+              : error
+                ? "Chưa đồng bộ được"
+                : dirty
+                  ? "Chờ đồng bộ"
+                  : "Đã đồng bộ"}
+          </button>
         ) : (
           <span title="Dữ liệu riêng theo tài khoản trên trình duyệt này.">
             <Check size={14} />

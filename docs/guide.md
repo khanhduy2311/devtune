@@ -63,11 +63,33 @@ DevTune gửi các video YouTube liên tiếp cùng số lượt đã đặt và
 
 1. Chọn **Tập trung** rồi nhấn **Bắt đầu**. Mặc định bạn làm việc 25 phút, nghỉ ngắn 5 phút và nghỉ dài 15 phút sau mỗi 4 phiên tập trung.
 2. Bấm vào dãy số để đổi từng mốc từ 1 đến 180 phút, bật tắt chuông hoặc **Tự chuyển phiên**. Khi bật, đồng hồ tự chạy qua các lượt làm việc và nghỉ rồi dừng sau lượt nghỉ dài. Khi tắt, bạn tự bắt đầu lượt tiếp theo.
-3. **Tạm dừng** giữ lại thời gian còn lại. **Đặt lại** đưa đồng hồ về đầu lượt. **Bỏ qua phiên** chọn lượt kế tiếp. Chỉ các lượt tập trung hoàn thành đủ giờ mới được cộng vào **Hôm nay**, theo ngày kết thúc.
+3. **Tạm dừng** giữ lại thời gian còn lại. **Đặt lại** đưa đồng hồ về đầu lượt. **Bỏ qua phiên** chọn lượt kế tiếp. Với Pomodoro, các lượt làm việc đủ giờ được cộng vào **Hôm nay**, theo ngày kết thúc.
+
+**Flowtime** đếm xuôi từ 0. Nhấn **Bắt đầu** khi vào việc, **Tạm dừng** nếu có gián đoạn và **Xong** khi kết thúc. Thời gian nghỉ gợi ý bằng một phần năm thời gian làm việc, làm tròn đến phút, từ 1 đến 30 phút. Chẳng hạn, làm việc 45 phút thì nghỉ 9 phút. Bấm **Bắt đầu** để nghỉ hoặc **Bỏ qua phiên** để quay về đồng hồ đếm xuôi.
 
 Dùng nút hình ảnh để đổi cảnh, nút sổ tay để ẩn hoặc hiện bảng bên cạnh. Nhấn <kbd>F</kbd> để chuyển toàn màn hình nếu trình duyệt hỗ trợ. Nhấn <kbd>Esc</kbd> để rời ô soạn thảo, thu gọn hoặc quay về thư viện.
 
 Đồng hồ vẫn chạy khi bạn về thư viện. Bấm thời gian cạnh ô tìm kiếm để quay lại. Khi tải lại trang, DevTune tính thời gian còn lại từ mốc kết thúc đã lưu. Nếu trình duyệt tạm ngưng tab hoặc máy ngủ, chuông có thể trễ hoặc im lặng. Khi mở lại, đồng hồ sẽ cập nhật theo thời gian đã trôi qua.
+
+### Mini Focus
+
+Chọn biểu tượng cửa sổ nhỏ bên cạnh nút đổi cảnh. Bạn có thể chạy hoặc dừng đồng hồ, hoàn thành mục tiêu, chuyển bài và tắt âm nền trong cửa sổ này. Bạn vẫn thấy nó khi quay về thư viện.
+
+Nếu trình duyệt hỗ trợ Document Picture-in-Picture và cho phép mở cửa sổ, Mini Focus có thể nổi trên ứng dụng khác. Trình duyệt chỉ mở một cửa sổ nổi mỗi lần. Trên máy không hỗ trợ, kéo thanh tiêu đề để di chuyển Mini Focus trong trang.
+
+### Âm nền và bộ mẫu
+
+Trong **Âm nền**, nhấn tên kênh để bật hoặc tắt mưa, bàn phím, quán cà phê, sóng biển và lò sưởi. Mỗi thanh trượt điều chỉnh một kênh. Thanh trên cùng điều chỉnh cả bản phối, độc lập với âm lượng nhạc. Nhấn tạm dừng để giữ mức đang chỉnh. **Tắt hết** đưa cả năm kênh về 0.
+
+Âm nền tiếp tục phát khi bạn về thư viện. Nút sóng âm cạnh ô tìm kiếm tắt ngay bản phối. Hẹn giờ ngủ dừng cả nhạc lẫn âm nền. Sau khi tải lại trang, mức âm lượng được giữ và bạn chủ động nhấn phát.
+
+<img src="workspace-presets.png" width="660" alt="Sáu bộ mẫu, từ Deep Coding đến Sleep, với cảnh nền, thời lượng và âm thanh">
+
+Mở **Bộ mẫu**, chọn một trong sáu mẫu hoặc đặt tên rồi nhấn **Lưu mẫu**. Mẫu cá nhân lưu cảnh Focus, màu và kiểu hiển thị, playlist đang chọn, diện mạo pet, bản phối âm nền, chế độ và cài đặt đồng hồ. Bạn có thể đổi tên, cập nhật, xóa và lưu tối đa 32 mẫu trên máy.
+
+- Đánh dấu **Phát playlist khi dùng mẫu đã lưu** nếu muốn chuyển nhạc ngay. Nếu playlist cũ đã bị xóa, các cài đặt khác vẫn áp dụng.
+- Đổi mẫu giữ nguyên phiên đang chạy hoặc đang tạm dừng. Để áp dụng cả thời lượng mới, hãy kết thúc phiên trước.
+- Các mẫu có sẵn chỉ đổi cảnh, màu, đồng hồ và âm nền. Mẫu **Sleep** phối mưa với sóng biển. Dùng lệnh `sleep 30m` nếu muốn hẹn giờ tắt.
 
 ### Việc và ghi chú
 
@@ -76,7 +98,19 @@ Dùng nút hình ảnh để đổi cảnh, nút sổ tay để ẩn hoặc hi�
 - Chọn **Ghi chú** trên điện thoại. Trên máy tính, bấm biểu tượng mở rộng nếu muốn dành cả bảng bên phải để viết.
 - Nút tải xuống trong **Ghi chú** tạo tệp Markdown gồm nội dung ghi chú và danh sách việc kèm dấu hoàn thành.
 
-Sổ tay, cảnh của phòng, đồng hồ và số phiên đã hoàn thành được lưu riêng cho khách và mỗi tài khoản trên trình duyệt này. Các mục đó không đồng bộ qua thiết bị và không nằm trong bản sao SQLite. Hãy tải tệp Markdown trước khi xóa dữ liệu trang.
+Sổ tay tự lưu riêng cho khách và mỗi tài khoản trên trình duyệt. Để dùng chung sổ tay, hãy đăng nhập cùng tài khoản Google hoặc [ghép thiết bị](#đồng-bộ-thiết-bị). Mở **Focus → Đồng bộ → Bật đồng bộ sổ tay** trên từng máy. Máy thứ hai có thể chọn **Đồng bộ ngay** để lấy thay đổi mới.
+
+Lần đầu bật, ứng dụng gộp việc và ghi chú trên hai máy. Nếu cả hai sửa một ghi chú cùng lúc, phần phân cách **Bản ghi khác** giữ lại hai bản cho bạn xem lại. Nếu gộp vượt 300 việc hoặc 60.000 ký tự, hãy tải bản sao, rút gọn rồi đồng bộ lại.
+
+**Tắt trên máy này** dừng gộp các thay đổi mới trên thiết bị đó. Bản sổ tay đã gửi vẫn nằm trong thư viện mã hóa. Người có mã ghép có thể xem, sửa hoặc xóa dữ liệu đã đồng bộ. Chỉ ghép các thiết bị bạn tin cậy.
+
+### Nhật ký, thống kê và vườn
+
+- **Nhật ký** tự lưu nội dung riêng cho ngày đã chọn. Chọn **Thêm việc đã xong** để chép các việc đã đánh dấu trong sổ tay, hoặc **Chép ghi chú**. Nút **Tải tất cả** xuất các mục theo thứ tự từ mới đến cũ ra Markdown.
+- **Thống kê** so sánh Pomodoro và Flowtime trong 7, 30 hoặc 365 ngày gần nhất. Bấm một ô trong bản đồ hoặc dùng phím mũi tên để xem từng ngày. Chuỗi hiện tại được giữ nếu hôm qua bạn đã tập trung và hôm nay chưa bắt đầu. Tải CSV trước khi xóa thống kê nếu muốn giữ bản riêng.
+- **Vườn** có năm chậu. Mỗi phiên tập trung hoàn tất giúp tất cả cây lớn một bước. Sau ba phiên, chọn một chậu rồi **Thu hoạch** để trồng lại chậu đó. Tưới nước tạo hiệu ứng. Bạn có thể đổi giống, màu chậu và ánh sáng miễn phí bất cứ lúc nào.
+
+Nhật ký, bộ mẫu, đồng hồ, thống kê Focus và vườn lưu trên từng trình duyệt. Tệp SQLite tải từ mục **Sao lưu** chỉ dành cho thư viện và cài đặt hỗ trợ. Trước khi xóa dữ liệu trình duyệt, hãy tải riêng sổ tay, nhật ký và CSV nếu cần.
 
 ### Xếp nhạc trong phòng
 
@@ -120,6 +154,11 @@ Nhấn <kbd>Ctrl</kbd> + <kbd>K</kbd> hoặc <kbd>⌘</kbd> + <kbd>K</kbd>. Trê
 | `shuffle test` | Phát trộn playlist *test*. |
 | `repeat 5` | Đặt tổng số lượt của bài đang nghe thành 5. |
 | `focus` | Mở phòng tập trung với đồng hồ và sổ tay. |
+| `flowtime` | Mở đồng hồ đếm xuôi. |
+| `ambient`, `ambient rain 60`, `ambient off`, `ambient on` | Mở bộ trộn, đặt tiếng mưa 60%, tạm dừng hoặc phát tiếp. Các kênh gồm `rain`, `keyboard`, `cafe`, `ocean`, `fire`. |
+| `workspace`, `workspace save midnight` | Chọn mẫu hoặc lưu phòng hiện tại với tên *midnight*. |
+| `mode midnight`, `mode coding` | Dùng mẫu cá nhân hoặc mẫu có sẵn. Thử `coding`, `night`, `study`, `coffee`, `zen`, `sleep`. |
+| `stats`, `garden`, `journal` | Mở thống kê Focus, Pixel Garden hoặc nhật ký. |
 | `focus 25m --end "Vết Mưa"` | Dành bài cuối cho *Vết Mưa* khi đang mở *test*. |
 | `focus 50m --no-repeat` | Xếp tối đa một lượt mỗi bài cho phiên 50 phút. |
 | `focus stop` | Dừng danh sách nhạc Focus. Đồng hồ vẫn chạy. |
@@ -186,7 +225,8 @@ Nếu dùng tài khoản khách, hãy ghép hai thiết bị bằng mã.
 | Đồng bộ giữa các máy | Giữ riêng trên từng máy |
 | --- | --- |
 | Playlist, thứ tự, lượt phát từng bài, mục yêu thích, thông tin bài mẫu và video YouTube | Tệp nhạc cá nhân, lịch sử nghe, lịch sử lệnh |
-| Tên, ảnh đại diện, phông chữ, màu, sóng âm, hình nền và tùy chọn chuyển động | Âm lượng, chế độ lặp cả danh sách, vị trí nghe, hẹn giờ, đồng hồ và sổ tay Focus |
+| Tên, ảnh đại diện, phông chữ, màu, sóng âm, hình nền và tùy chọn chuyển động | Âm lượng, chế độ lặp cả danh sách, vị trí nghe và hẹn giờ |
+| Ghi chú, việc và mục tiêu sau khi bật đồng bộ sổ tay | Nhật ký, đồng hồ, lịch sử Focus, vườn, bộ mẫu và bản phối âm nền |
 
 DevTune lưu trên trình duyệt ngay khi bạn sửa, rồi gộp các thay đổi để gửi sau khoảng 8 giây với tài khoản Google hoặc 3 giây với mã ghép. Chờ trạng thái **Đã đồng bộ** trước khi đóng tab. Nhấn **Đồng bộ ngay** trên máy thứ hai để lấy bản mới nhất.
 

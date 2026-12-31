@@ -1,3 +1,4 @@
+import type { Book } from "../sync/snapshot";
 import { create } from "zustand";
 import { account, storageKey } from "../account/session";
 import { toast } from "../store";
@@ -14,9 +15,12 @@ import {
   actOnTimer,
   advanceTimer,
   completedLabel,
-  phases,
+  clockName,
+  clockMinutes,
+  clockSeconds,
+  countingUp,
+  flowTime,
   readTimer,
-  remainingMs,
   type Action,
   type Timer,
 } from "./timer";
@@ -26,6 +30,7 @@ const keys = {
   tasks: storageKey("devtune-desk-tasks-v1"),
   note: storageKey("devtune-desk-note-v1"),
   scene: storageKey("devtune-desk-scene-v1"),
+  sharing: storageKey("devtune-desk-sharing-v1"),
 };
 type Area = keyof typeof keys;
 const failures = new Set<Area>();
@@ -70,6 +75,30 @@ export const useBoard = create(() => ({
   undo: [] as Removed,
   scene: readScene(load("scene")),
 }));
+export const useSharing = create(() => ({ enabled: load("sharing") === true }));
+export function shareBook(enabled: boolean) {
+  if (enabled) save("sharing", true);
+  else
+    try {
+      localStorage.removeItem(keys.sharing);
+      report("sharing", false);
+    } catch {
+      report("sharing", true);
+    }
+  useSharing.setState({ enabled });
+}
+export function currentBook(): Book {
+  const { board, note } = useBoard.getState();
+  return { board: readBoard(board), note };
+}
+export function receiveBook(book: Book) {
+  const current = currentBook();
+  const changed = JSON.stringify(current.board) !== JSON.stringify(book.board);
+  if (!changed && book.note === current.note) return;
+  if (changed) save("tasks", book.board);
+  if (book.note !== current.note) save("note", book.note);
+  useBoard.setState(changed ? { ...book, undo: [] } : { note: book.note });
+}
 export function changeNote(value: string) {
   const note = value.slice(0, maxNote);
   useBoard.setState({ note });
@@ -134,7 +163,7 @@ function ring() {
 
 const snapshot = (timer: Timer, now = Date.now()) => ({
   timer,
-  seconds: Math.ceil(remainingMs(timer, now) / 1000),
+  seconds: clockSeconds(timer, now),
 });
 export const useDeskClock = create(() => snapshot(readTimer(load("timer"))));
 let wake: number | undefined;
@@ -145,7 +174,9 @@ function schedule(timer: Timer) {
   const now = Date.now();
   const delay =
     timer.status === "running"
-      ? Math.max(0, ((timer.end - now - 1) % 1000) + 1)
+      ? countingUp(timer)
+        ? 1000 - (flowTime(timer, now) % 1000)
+        : Math.max(0, ((timer.end - now - 1) % 1000) + 1)
       : new Date(now).setHours(24, 0, 0, 0) - now;
   wake = window.setTimeout(() => refresh(), Math.max(25, delay + 8));
 }
@@ -153,7 +184,10 @@ function refresh(sync = false, action?: Action) {
   if (removed) return;
   const old = useDeskClock.getState();
   const now = Date.now();
-  const expired = old.timer.status === "running" && old.timer.end <= now;
+  const expired =
+    old.timer.status === "running" &&
+    !countingUp(old.timer) &&
+    old.timer.end <= now;
   // Resolve cross-tab edits before a clock transition. A completed period is
   // credited once by its original deadline, never once per open tab.
   const readDisk = !failures.has("timer") && (sync || expired || !!action);
@@ -172,10 +206,8 @@ function refresh(sync = false, action?: Action) {
     toast(
       completedLabel(step.elapsed) +
         " · " +
-        phases[next.phase] +
-        " " +
-        next.settings[next.phase] +
-        " phút",
+        clockName(next) +
+        (countingUp(next) ? "" : " " + clockMinutes(next) + " phút"),
     );
   }
 }
@@ -190,11 +222,15 @@ export function timerAction(action: Action) {
 }
 export function forgetDesk() {
   removed = true;
+  useSharing.setState({ enabled: false });
   window.clearTimeout(wake);
   for (const key of Object.values(keys)) localStorage.removeItem(key);
   if (account)
     for (const key of Object.keys(localStorage)) {
-      if (key.startsWith("devtune-focus-") && key.endsWith(":" + account.id))
+      if (
+        (key.startsWith("devtune-focus-") || key.startsWith("devtune-desk-")) &&
+        key.endsWith(":" + account.id)
+      )
         localStorage.removeItem(key);
     }
   useBoard.setState({
@@ -211,6 +247,8 @@ window.addEventListener("storage", (e) => {
   if (!e.key || e.key === keys.tasks)
     useBoard.setState({ board: readBoard(load("tasks")), undo: [] });
   if (!e.key || e.key === keys.note) useBoard.setState({ note: getNote() });
+  if (!e.key || e.key === keys.sharing)
+    useSharing.setState({ enabled: load("sharing") === true });
   if (!e.key || e.key === keys.scene)
     useBoard.setState({ scene: readScene(load("scene")) });
 });
