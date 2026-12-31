@@ -131,7 +131,16 @@ export function skyAt(hour: number, mode: Wallpaper, cover: number) {
 
 // Share the ledge coordinates with the animated SVG so it stays grounded
 // when the banner resizes, without painting the skyline on outfit changes.
-export function roofPosition(w: number, h: number, compact: boolean) {
+export function roofPosition(
+  w: number,
+  h: number,
+  layout: "wide" | "compact" | "stacked",
+) {
+  // In a stacked video layout the player controls occupy the first row.
+  // Reserve the end of the second row for the pet, even on multi-line stats.
+  if (layout === "stacked")
+    return { cx: w - 26, floorY: h - 5, sprite: min(24, h * 0.38) };
+  const compact = layout === "compact";
   const tall = w / h < 1.28;
   return {
     cx: round(
@@ -175,7 +184,7 @@ export function makeCity(
   mode: Wallpaper,
   cover: number,
   hour: number,
-  compact: boolean,
+  { cx, floorY }: ReturnType<typeof roofPosition>,
 ) {
   const rnd = seedRandom(537 + cover * 367);
   const sky = skyAt(hour, mode, cover);
@@ -189,7 +198,6 @@ export function makeCity(
   const tall = w / h < 1.28;
   const narrow = w / h < 2.5;
   const horizon = round(h * (tall ? 0.69 : 0.63));
-  const { cx, floorY } = roofPosition(w, h, compact);
   const moonX = round(w * (tall ? 0.74 : narrow ? 0.65 : 0.635));
   const moonY = round(h * (tall ? 0.28 : 0.29));
   const moonR = max(6, round(min(w * 0.068, h * 0.104)));

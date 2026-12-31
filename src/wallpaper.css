@@ -101,6 +101,13 @@ dialog h3:has(+ .scene-options) {
   align-items: center;
   justify-content: space-between;
 }
+/* Keep notes and sleep marks clear of the full-screen button. */
+.app .pet-roof[data-layout="compact"] .sprite-sign {
+  translate: -30px -8px;
+}
+.app.with-video .pet-roof[data-layout="compact"] .sprite-sign {
+  translate: -15px -8px;
+}
 @container (max-width:650px) {
   .app .hero .room-toggle {
     width: 30px;
@@ -115,6 +122,17 @@ dialog h3:has(+ .scene-options) {
   }
 }
 @container (max-width:725px) {
+  .app.with-video:not(.room) .hero {
+    --pet-layout: stacked;
+  }
+  .app.with-video:not(.room) .hero:has(.pet-roof > button) {
+    grid-template-rows: auto minmax(36px, auto);
+    padding-block: 12px;
+  }
+  .app.with-video:not(.room) .hero:has(.pet-roof > button) .stats {
+    max-width: calc(100% - 60px);
+    flex-wrap: wrap;
+  }
   .app.with-video:not(.room) .hero .room-toggle {
     display: none;
   }

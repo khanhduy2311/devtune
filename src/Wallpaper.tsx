@@ -105,19 +105,24 @@ export function LiveScene({
       const hour = new Date().getHours();
       sky = skyAt(hour, mode, cover);
       el!.dataset.sky = sky;
-      const compact = !room && width < 530;
-      const { cx, floorY, sprite } = roofPosition(
-        el!.width,
-        el!.height,
-        compact,
-      );
+      const stacked =
+        getComputedStyle(el!).getPropertyValue("--pet-layout").trim() ===
+        "stacked";
+      const layout = stacked
+        ? "stacked"
+        : !room && width < 530
+          ? "compact"
+          : "wide";
+      const position = roofPosition(el!.width, el!.height, layout);
       if (roof.current) {
+        const { cx, floorY, sprite } = position;
+        roof.current.dataset.layout = layout;
         roof.current.style.left = (cx / el!.width) * 100 + "%";
         roof.current.style.top = (floorY / el!.height) * 100 + "%";
         roof.current.style.width =
           Math.round((sprite * width) / el!.width) + "px";
       }
-      painter = makeCity(el!.width, el!.height, mode, cover, hour, compact);
+      painter = makeCity(el!.width, el!.height, mode, cover, hour, position);
       wake();
     }
     const ro = new ResizeObserver(resize);

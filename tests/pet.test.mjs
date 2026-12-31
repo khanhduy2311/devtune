@@ -148,8 +148,28 @@ test("the largest rooftop sprite stays on the canvas from phone to full-screen l
     [371, 780, false],
     [780, 400, false],
   ]) {
-    const { cx, floorY, sprite } = roofPosition(w, h, small);
+    const { cx, floorY, sprite } = roofPosition(
+      w,
+      h,
+      small ? "compact" : "wide",
+    );
     assert.ok(cx + (sprite * 1.22) / 2 <= w + 0.5);
     assert.ok(floorY - sprite * 1.22 * 0.9 >= 0);
+  }
+});
+
+test("in the stacked video header the pet stays below the controls and beside the totals", () => {
+  for (const [w, h] of [
+    [180, 60],
+    [216, 60],
+    [310, 77],
+    [420, 105],
+  ]) {
+    const { cx, floorY, sprite } = roofPosition(w, h, "stacked");
+    const large = sprite * 1.22;
+    // CSS pixels are mapped to canvas pixels at a scale of 1.65 on phones.
+    assert.ok((floorY - large * 0.93) * 1.65 > 44);
+    assert.ok((w - cx + large / 2) * 1.65 < 76);
+    assert.ok(cx + large / 2 < w);
   }
 });
